@@ -43,8 +43,8 @@ function fullQuestion(q) {
   return q.context ? `${q.context.label}: ${q.context.title}\n${q.context.body}\n\n${q.text}` : q.text;
 }
 
-function askContestant(model, question) {
-  return chat(model, [
+async function askContestant(model, question) {
+  const messages = [
     {
       role: 'system',
       content:
@@ -52,7 +52,14 @@ function askContestant(model, question) {
         'question. Take a clear position and be specific. No preamble, no markdown, no mention of being an AI.',
     },
     { role: 'user', content: fullQuestion(question) },
-  ]);
+  ];
+  // Small reasoning models occasionally return an empty answer; one retry fixes most of those.
+  try {
+    return await chat(model, messages);
+  } catch (err) {
+    console.error(`retrying after: ${err.message}`);
+    return chat(model, messages);
+  }
 }
 
 // Blind judging: responses are shuffled and labelled A/B/C; the judge never learns who wrote what.
@@ -106,7 +113,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Demo mode: no API key, so answers and scores are simulated. Clearly flagged in the UI.
 async function demoContestant(model, i) {
   await sleep(700 + i * 600);
-  return `[Simulated answer from ${prettyName(model)} — set OPENROUTER_API_KEY to get real model responses.]`;
+  return '[Simulated answer. Set OPENROUTER_API_KEY to get real model responses.]';
 }
 async function demoJudge(entries) {
   await sleep(900);
@@ -129,15 +136,18 @@ async function play(body, send) {
   const entries = [{ kind: 'human', name: 'You', answer }];
   const failed = [];
   await Promise.all(
-    CONTESTANTS.map(async (model, i) => {
+    // Models are shown to the player as "Assistant A/B" in random order until the scores are in.
+    shuffle(CONTESTANTS).map(async (model, i) => {
       const name = prettyName(model);
+      const slot = String.fromCharCode(65 + i);
       try {
         const text = DEMO ? await demoContestant(model, i) : await askContestant(model, question);
-        entries.push({ kind: 'model', name, model, answer: text });
-        send({ type: 'answered', name });
+        entries.push({ kind: 'model', name, model, slot, answer: text });
+        send({ type: 'answered', slot, answer: text });
       } catch (err) {
-        failed.push(name);
-        send({ type: 'failed', name, error: err.message });
+        console.error(err.message);
+        failed.push({ slot, name });
+        send({ type: 'failed', slot });
       }
     })
   );

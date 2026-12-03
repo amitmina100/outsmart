@@ -35,7 +35,7 @@ const JUDGE = process.env.JUDGE_MODEL || 'anthropic/claude-sonnet-5.5';
 const REASONING = process.env.CONTESTANT_REASONING === 'on';
 const MAX_ANSWER_CHARS = 1500;
 
-const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
+const QUESTIONS = require('./questions.json');
 
 const prettyName = (id) => id.split('/').pop().replace(/:.*$/, '');
 
@@ -427,6 +427,7 @@ async function play(body, send) {
 }
 
 function readJson(req) {
+  if (req.body && typeof req.body === 'object') return Promise.resolve(req.body); // already parsed by the host
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (c) => {
@@ -440,7 +441,8 @@ function readJson(req) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+// One handler for every route, used by the local server below and by the Vercel functions in api/.
+async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
 
   if (req.method === 'GET' && url.pathname === '/api/question') {
@@ -485,11 +487,12 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end('Not found');
-});
+}
+const server = http.createServer(handler);
 
 if (require.main === module) server.listen(PORT, () => {
   console.log(`Outsmart running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
   console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}  |  Judge: ${JUDGE}`);
 });
 
-module.exports = { readVerdict, typingSignals, modelSize, POOL, describeAction, repoAsText, answerFormat, QUESTIONS };
+module.exports = { handler, readVerdict, typingSignals, modelSize, POOL, describeAction, repoAsText, answerFormat, QUESTIONS };

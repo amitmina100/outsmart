@@ -14,6 +14,14 @@ Then open http://localhost:3000. Needs Node 18+, no `npm install`.
 
 Without a key the app runs in demo mode with simulated answers and scores (flagged in the UI).
 
+## Deploy on Vercel
+
+Import the GitHub repository at vercel.com/new (framework preset "Other", no build command), add
+`OPENROUTER_API_KEY` under Environment Variables, and deploy. `public/` is served as the site and
+`api/question.js` and `api/play.js` run the same handler as the local server. Every push to `main`
+redeploys. A round must finish within the 60 seconds set in `vercel.json`. Anyone with the link plays
+on your OpenRouter credits, and rounds are still saved per browser.
+
 ## Configure
 
 | Env var | Default | Purpose |

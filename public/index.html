@@ -14,6 +14,7 @@
     --text: #1f1e1c; --text-2: #5e5b55; --text-3: #8d8980;
     --you: #0b63c9; --machine: #a8a39a; --track: #efece6;
     --btn-bg: #1f1e1c; --btn-text: #faf9f5; --error: #b3261e;
+    --warn-bg: #fbf1dc; --warn-border: #e2c27a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -22,6 +23,7 @@
       --text: #ece9e2; --text-2: #aba69c; --text-3: #7d786f;
       --you: #4da3ff; --machine: #6f6a62; --track: #2a2824;
       --btn-bg: #ece9e2; --btn-text: #1a1917; --error: #ff8a80;
+      --warn-bg: #33290f; --warn-border: #7a6220;
     }
   }
   * { box-sizing: border-box; }
@@ -82,6 +84,10 @@
   .verdict { margin: 0 0 20px; }
   .verdict h1 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 6px; }
   .verdict p { margin: 0; color: var(--text-2); }
+  .flag { border: 1px solid var(--warn-border); background: var(--warn-bg); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 14px; }
+  .flag strong { font-weight: 600; }
+  .flag ul { margin: 6px 0; padding-left: 18px; }
+  .flag span { color: var(--text-2); font-size: 13px; }
   .status { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; color: var(--text-2); font-size: 14px; margin-bottom: 16px; }
   .spin { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1.5px solid var(--text-3); border-top-color: transparent; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -202,6 +208,11 @@
           <h1 class="serif" id="verdictTitle"></h1>
           <p id="verdictSub"></p>
         </div>
+        <div class="flag" id="flag" hidden>
+          <strong>Your answer does not look hand-typed, so this round does not count.</strong>
+          <ul id="flagList"></ul>
+          <span>These checks can be wrong. The judge's scores below are unchanged.</span>
+        </div>
         <div class="status" id="status" hidden><span class="spin"></span><span id="statusText"></span></div>
 
         <div class="chart" id="chart" hidden>
@@ -261,7 +272,7 @@ function drawHistory() {
     b.innerHTML = '<span class="q"></span><span class="r mono"></span>';
     b.children[0].textContent = (r.question.context ? r.question.context.title + ': ' : '') + r.question.text;
     const rank = r.results.findIndex((x) => x.kind === 'human') + 1;
-    b.children[1].textContent = '#' + rank + ' · ' + r.results[rank - 1].score;
+    b.children[1].textContent = r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
     b.title = r.question.text;
     b.onclick = () => showRound(r);
     box.appendChild(b);
@@ -289,6 +300,7 @@ function mode(m) { // 'ask' | 'wait' | 'done'
   $('after').hidden = m !== 'done';
   $('panels').hidden = m === 'ask';
   $('verdict').hidden = m !== 'done';
+  if (m !== 'done') $('flag').hidden = true;
   $('chart').hidden = m !== 'done';
   $('foot').hidden = m !== 'done';
   if (m !== 'wait') $('status').hidden = true;
@@ -307,6 +319,7 @@ async function loadQuestion() {
     l.append(b, s);
   });
   $('answer').value = ''; updateCount();
+  typing = { pasted: 0, start: 0 };
   $('askError').hidden = true;
   mode('ask'); drawHistory();
   $('scroll').scrollTop = 0;
@@ -320,6 +333,12 @@ function updateCount() {
   a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight, 240) + 'px';
 }
 $('answer').addEventListener('input', updateCount);
+
+// How the answer was produced: sent with the answer so pasted text can be flagged.
+let typing = { pasted: 0, start: 0 };
+$('answer').addEventListener('input', () => { if (!typing.start) typing.start = Date.now(); });
+$('answer').addEventListener('paste', (e) => { typing.pasted += (e.clipboardData?.getData('text') || '').length; });
+$('answer').addEventListener('drop', (e) => { typing.pasted += (e.dataTransfer?.getData('text') || '').length; });
 $('answer').addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !$('submit').disabled) $('form').requestSubmit();
 });
@@ -360,7 +379,10 @@ $('form').addEventListener('submit', async (e) => {
   try {
     const res = await fetch('/api/play', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ questionId: current.id, answer }),
+      body: JSON.stringify({
+        questionId: current.id, answer,
+        telemetry: { pasted: typing.pasted, ms: typing.start ? Date.now() - typing.start : 0 },
+      }),
     });
     const reader = res.body.getReader();
     const dec = new TextDecoder();
@@ -384,7 +406,7 @@ function handle(ev) {
   else if (ev.type === 'failed') setBody(panel(ev.slot), 'This model could not answer.', 'err');
   else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging all answers blind…'; $('status').hidden = false; }
   else if (ev.type === 'result') {
-    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [] };
+    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null };
     if (!ev.demo) { store.save([round, ...store.load()]); viewingId = round.id; }
     render(round); drawHistory();
   } else if (ev.type === 'error') fail(ev.error);
@@ -404,7 +426,8 @@ function showRound(r) {
 }
 
 /* ---------- results ---------- */
-function render({ results, judge, failed }) {
+function render({ results, judge, failed, integrity }) {
+  const flagged = !!(integrity && integrity.flagged);
   const you = results.find((r) => r.kind === 'human');
   const machines = results.filter((r) => r.kind === 'model');
   const beaten = machines.filter((m) => you.score > m.score).length;
@@ -415,7 +438,12 @@ function render({ results, judge, failed }) {
   else if (beaten > 0) verdict = `You beat ${beaten} of ${machines.length} machines.`;
   else if (tied > 0) verdict = 'You tied with the machines.';
   else verdict = machines.length > 1 ? 'The machines win this round.' : 'The machine wins this round.';
-  $('verdictTitle').textContent = verdict;
+  $('verdictTitle').textContent = flagged ? 'This round is flagged.' : verdict;
+  const flag = $('flag'); flag.hidden = !flagged;
+  if (flagged) {
+    $('flagList').textContent = '';
+    integrity.reasons.forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('flagList').appendChild(li); });
+  }
 
   const best = machines[0];
   const gap = you.score - best.score;

@@ -404,7 +404,8 @@ async function play(body, send) {
   // If a model fails, its slot takes the next one from the shuffled pool (up to 3 tries per slot).
   const queue = shuffle(POOL);
   const failed = [];
-  if (!ch) await Promise.all(
+  const fresh = !ch || !ch.models.length; // a challenge started before anyone played has no model answers yet
+  if (fresh) await Promise.all(
     Array.from({ length: PER_ROUND }, async (_, i) => {
       const slot = String.fromCharCode(65 + i);
       for (let tries = 0; tries < 3 && queue.length; tries++) {
@@ -426,6 +427,13 @@ async function play(body, send) {
     throw new Error('No model could answer. Check the model IDs and your OpenRouter key.');
   }
 
+  if (ch && fresh) { // the first player's models become the ones everyone in this challenge faces
+    const now = JSON.parse((await kv('GET', `ch:${body.challenge}`)) || 'null');
+    if (now && !now.models.length) {
+      const models = entries.filter((e) => e.kind === 'model').map(({ name, model, slot, size, answer }) => ({ name, model, slot, size, answer }));
+      await kv('SET', `ch:${body.challenge}`, JSON.stringify({ ...now, models }));
+    }
+  }
   send({ type: 'judging', judge: prettyName(JUDGE) });
   const blind = shuffle(entries);
   const scored = DEMO ? await demoJudge(blind) : await judge(question, blind);
@@ -435,9 +443,11 @@ async function play(body, send) {
   if (ch) {
     const code = await knownPlayer(body.code);
     const you = scored.find((e) => e.kind === 'human');
-    if (code && you && ch.owner !== playerId(code) && !(await kv('HEXISTS', `chp:${body.challenge}`, playerId(code)))) { // only a first attempt counts
+    // Only a first attempt counts. The creator is recorded here only if they sent the challenge before answering.
+    const owner = !!code && ch.owner === playerId(code);
+    if (code && you && (!owner || ch.open) && !(await kv('HEXISTS', `chp:${body.challenge}`, playerId(code)))) {
       await kv('HSET', `chp:${body.challenge}`, playerId(code), JSON.stringify({
-        name: cleanName(body.name), score: you.score, skills: you.skills || null, answer: you.answer,
+        name: owner ? ch.by : cleanName(body.name), score: you.score, skills: you.skills || null, answer: you.answer,
         flagged: !!(integrity && integrity.flagged), at: Date.now(),
       }));
     }
@@ -671,13 +681,18 @@ async function challenge(body, origin) {
   if (body.op === 'invite') return invite(body, code, origin);
   if (body.op !== 'create') throw new Error('Unknown request');
   if (!code) throw new Error('Your profile could not be found. Reload the page and try again.');
+  const id = [...crypto.randomBytes(8)].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  if (body.open) { // sent from a question nobody has answered yet: the first person to play sets the model answers
+    if (!QUESTIONS.some((q) => q.id === body.questionId)) throw new Error('This question is no longer available');
+    await kv('SET', `ch:${id}`, JSON.stringify({ questionId: body.questionId, models: [], created: Date.now(), by: cleanName(body.name), owner: playerId(code), open: true }));
+    return challengeView(id, code);
+  }
   // A round finished on this server carries a signed receipt, so its score is trusted as recorded.
   // Older rounds and "I don't know" rounds have none: their details come from the browser as sent.
   let r = body.receipt;
   if (!r || !r.data || typeof r.sig !== 'string' || r.sig !== sign(r.data)) r = { data: roundFromBrowser(body.round) };
   if (!QUESTIONS.some((q) => q.id === r.data.questionId)) throw new Error('This question is no longer available');
   if (!r.data.models.length) throw new Error('This round has no model answers to compete against');
-  const id = [...crypto.randomBytes(8)].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   await kv('SET', `ch:${id}`, JSON.stringify({
     questionId: r.data.questionId, models: r.data.models, created: Date.now(), by: cleanName(body.name), owner: playerId(code),
   }));

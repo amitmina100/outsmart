@@ -807,7 +807,7 @@ function drawQuestion(q, action, locked) {
 function mode(m) { // 'ask' | 'wait' | 'done'
   $('hint').hidden = m !== 'ask';
   $('form').hidden = m !== 'ask';
-  $('after').hidden = m !== 'done'; $('chBar').hidden = m !== 'done';
+  $('after').hidden = m !== 'done'; $('chBar').hidden = m === 'wait';
   $('panels').hidden = m === 'ask';
   $('verdict').hidden = m !== 'done';
   if (m !== 'done') $('flag').hidden = true;
@@ -1174,7 +1174,7 @@ async function loadQuestion() {
     l.append(b, s);
   });
   challenge = null; drawChallengeBanner();
-  resetComposer();
+  resetComposer(); drawChallengeControls(target());
 }
 function resetComposer() {
   $('answer').value = ''; updateCount();
@@ -1295,7 +1295,8 @@ async function play(answer) {
     $('chJoinName').focus(); return;
   }
   if (joinName) { try { localStorage.setItem('outsmart.name', joinName); } catch {} }
-  const chFields = challenge ? { challenge: challenge.id, name: joinName, code: playerCode() } : {};
+  const chFields = challenge ? { challenge: challenge.id, name: joinName, code: playerCode() }
+    : draft && draft.challengeId && draft.question === current ? { challenge: draft.challengeId, name: myName(), code: playerCode() } : {};
   $('askError').hidden = true;
   $('panels').textContent = '';
   const action = exhibit && !skip ? exhibit.action : null;
@@ -1337,6 +1338,7 @@ function handle(ev) {
     const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null, skipped: !!ev.skipped, guide: ev.guide || '', action: pendingAction, receipt: ev.receipt || null };
     if (ev.challenge && !ev.challenge.unknown) {
       round.challengeId = ev.challenge.id; round.friends = ev.challenge.players.filter((p) => !p.you);
+      if (ev.challenge.owner) round.chOwner = true;
       challenge = null; drawChallengeBanner(); history.replaceState(null, '', location.pathname);
     }
     lastRound = round;
@@ -1366,6 +1368,13 @@ function showRound(r) {
 /* ---------- challenges: friends answer the same question and are ranked together ---------- */
 let challenge = null;   // set while answering a question opened from a friend's link
 let lastRound = null;   // the round whose result is on screen
+let draft = null;       // stands in for a round while the question on screen is unanswered, so it can be sent as a challenge first
+const answering = () => $('after').hidden && $('status').hidden;
+function target() {
+  if (!answering()) return lastRound;
+  if (!draft || draft.question !== current) draft = { draft: true, question: current, results: [], challengeId: null, chOwner: true };
+  return draft;
+}
 const savedName = () => { try { return localStorage.getItem('outsmart.name') || ''; } catch { return ''; } };
 const challengeUrl = (id) => location.origin + location.pathname + '?c=' + id;
 function drawChallengeBanner() {
@@ -1408,7 +1417,7 @@ async function loadChallenge(id) {
   if (mine) { history.replaceState(null, '', location.pathname); return showRound(mine); }
   current = { ...current, ...view.question }; viewingId = null;
   challenge = view;
-  drawQuestion(current); drawChallengeBanner(); resetComposer();
+  drawQuestion(current); drawChallengeBanner(); resetComposer(); drawChallengeControls(target());
 }
 // Fetch the latest standings for a challenge round and redraw it with friends included.
 async function refreshFriends(r) {
@@ -1427,7 +1436,7 @@ async function refreshFriends(r) {
 // With email set up, challenging is one step: friend's email, Send. Without it, the player makes a link to share.
 const myName = () => savedName() || ((signedIn() || {}).name || '').split(' ')[0].slice(0, 24);
 function drawChallengeControls(r) {
-  const can = canSync && r && (r.challengeId || r.results.some((x) => x.kind === 'model'));
+  const can = canSync && r && (r.draft ? !challenge : (r.challengeId || r.results.some((x) => x.kind === 'model')));
   const mine = can && (!r.challengeId || r.chOwner); // not a friend's challenge this player joined
   $('challengeBtn').hidden = !(mine && (canEmail || !r.challengeId));
   $('chRow').hidden = true; $('chMsg').hidden = true; $('chMailRow').hidden = true; $('chEmail').value = '';
@@ -1445,16 +1454,17 @@ async function ensureChallenge(r, name) {
   if (r.challengeId) return '';
   try { localStorage.setItem('outsmart.name', name); } catch {}
   if (!playerCode()) await syncNow();
-  const view = await post('/api/challenge', { op: 'create', receipt: r.receipt || null, name, code: playerCode(),
-    round: { questionId: r.question.id, results: r.results, flagged: !!(r.integrity && r.integrity.flagged) } }).catch((e) => ({ error: e.message }));
+  const view = await post('/api/challenge', r.draft ? { op: 'create', open: true, questionId: r.question.id, name, code: playerCode() }
+    : { op: 'create', receipt: r.receipt || null, name, code: playerCode(), round: { questionId: r.question.id, results: r.results, flagged: !!(r.integrity && r.integrity.flagged) } }).catch((e) => ({ error: e.message }));
   if (!view || view.error || !view.id) return (view && view.error) || 'Could not create the challenge. Try again.';
+  if (r.draft) { r.challengeId = view.id; $('chLink').textContent = challengeUrl(view.id); return ''; }
   r.challengeId = view.id; r.friends = []; r.chOwner = true;
   store.save(store.load().map((x) => (x.id === r.id ? { ...x, challengeId: view.id, friends: [], chOwner: true, synced: false } : x))); syncNow();
   $('chLink').textContent = challengeUrl(view.id); drawHistory();
   return '';
 }
 $('chCreate').onclick = async () => {
-  const r = lastRound; const name = $('chName').value.trim();
+  const r = target(); const name = $('chName').value.trim();
   if (!r || !name) { $('chName').focus(); return; }
   $('chCreate').disabled = true;
   const err = await ensureChallenge(r, name);
@@ -1473,19 +1483,19 @@ $('chCopy').onclick = () => copyLink();
 const mailName = () => myName() || $('chMailName').value.trim();
 $('chMailRow').onsubmit = async (e) => {
   e.preventDefault();
-  const r = lastRound, email = $('chEmail').value.trim(), msg = $('chMsg'), name = mailName();
+  const r = target(), email = $('chEmail').value.trim(), msg = $('chMsg'), name = mailName();
   if (!r || !email) return;
   if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
   $('chSend').disabled = true; $('chSend').textContent = 'Sending…';
   const err = await ensureChallenge(r, name);
   const out = err ? { error: err } : await post('/api/challenge', { op: 'invite', id: r.challengeId, email, code: playerCode() }).catch((x) => ({ error: x.message }));
   $('chSend').disabled = false; $('chSend').textContent = 'Send challenge';
-  if (out && out.sent) { msg.textContent = `Challenge sent to ${email}. They appear on this chart when they answer.`; $('chEmail').value = ''; $('chMailName').hidden = true; }
+  if (out && out.sent) { msg.textContent = `Challenge sent to ${email}. ${r.draft ? 'Now answer it yourself.' : 'They appear on this chart when they answer.'}`; $('chEmail').value = ''; $('chMailName').hidden = true; }
   else msg.textContent = (out && out.error) || 'The email could not be sent. Copy a link instead.';
   msg.hidden = false;
 };
 $('chCopyAlt').onclick = async () => {
-  const r = lastRound, name = mailName();
+  const r = target(), name = mailName();
   if (!r) return;
   if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
   const err = await ensureChallenge(r, name);

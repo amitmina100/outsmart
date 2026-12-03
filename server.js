@@ -689,6 +689,10 @@ async function handler(req, res) {
     return res.end();
   }
 
+  if (req.method === 'GET' && url.pathname === '/privacy.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'privacy.html')).pipe(res);
+  }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);

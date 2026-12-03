@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outsmart — privacy</title>
+<style>
+  :root { --bg: #faf9f5; --text: #1f1e1c; --text-2: #5e5b55; --border: #e8e4dc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1a1917; --text: #ece9e2; --text-2: #aba69c; --border: #33302b; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.65 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font: 500 34px/1.2 Georgia, 'Times New Roman', serif; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 32px 0 6px; }
+  p, li { color: var(--text-2); } ul { padding-left: 20px; }
+  a { color: var(--text); text-underline-offset: 3px; }
+  .meta { font-size: 14px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy</h1>
+  <p class="meta">Outsmart is a prototype quiz where you answer a question, AI models answer the same question, and an AI judge scores the answers. This page says what the site stores and where it goes. <a href="/">Back to Outsmart</a></p>
+
+  <h2>What is stored</h2>
+  <ul>
+    <li><b>Your rounds:</b> the question, your answer, the models' answers and the scores. They are kept in your browser and, on this site, in a database under a random player code.</li>
+    <li><b>If you sign in with Google:</b> Google confirms who you are and the site stores a link between your Google account's ID number and your player code, so your history opens on any device. Your name and email address are shown to you in your browser and are not stored in the site's database. The site never sees your Google password and cannot access your mail, files or contacts.</li>
+    <li><b>If you play a challenge:</b> the name you type, your answer and your score are shown to the other people who have the challenge link and have answered it.</li>
+  </ul>
+
+  <h2>Where your answers are sent</h2>
+  <ul>
+    <li>Your answer is sent to an AI judge through OpenRouter to be scored and checked for whether it looks pasted or AI-written. Do not put personal or confidential information in an answer.</li>
+    <li>With your answer, the site sends how the text was entered (how much was pasted or dictated, and how long it took). It does not record your keystrokes.</li>
+    <li>If you use the Speak button, your browser's own speech recognition turns your voice into text; depending on the browser, audio may be processed by the browser maker. The site receives only the text.</li>
+    <li>The site is hosted on Vercel and its database is hosted by Upstash.</li>
+  </ul>
+
+  <h2>What is not done</h2>
+  <p>No advertising, no tracking across other sites, and no selling or sharing of your data beyond the services named above.</p>
+
+  <h2>Deleting your data</h2>
+  <p>"Clear my history" on the profile page deletes your saved rounds from this site's database and from your browser. Answers you gave in a friend's challenge stay on that challenge. To have anything else removed, contact the person who shared this site with you.</p>
+</main>
+</body>
+</html>

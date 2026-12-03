@@ -46,7 +46,9 @@ Create an OAuth client ID of type "Web application" in Google Cloud Console (API
 Credentials), add the site's address under "Authorized JavaScript origins", and set the client ID as
 `GOOGLE_CLIENT_ID` in Vercel. No client secret is used. A "Sign in with Google" button then appears;
 the first sign-in ties the browser's existing profile to the Google account, and signing in elsewhere
-opens the same profile. Playing without signing in still works.
+opens the same profile. New visitors get a landing page with the sign-in button and a "Continue
+without signing in" link (challenge links skip it), and a signed-in player has an account menu with
+Sign out at the top right.
 
 ## Configure
 

@@ -63,6 +63,36 @@
 
   /* main column */
   .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  body.boot .app { visibility: hidden; }
+  .landing { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; display: flex; }
+  .landing-in { margin: auto; width: min(560px, 100%); padding: 40px 24px 48px; text-align: center; }
+  .landing-brand { justify-content: center; padding: 0; font-size: 24px; }
+  .landing-art { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 26px 0 4px; color: var(--text); }
+  .landing-art { gap: 0; }
+  .landing-art svg { width: 84px; height: auto; margin: 0 -4px; }
+  .landing-art .vs { font: 500 14px 'Geist Mono', ui-monospace, monospace; color: var(--text-3); padding: 0 14px 34px; }
+  .landing h1 { font-size: clamp(34px, 6vw, 48px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 500; margin: 14px 0 12px; }
+  .landing-sub { color: var(--text-2); font-size: 16px; margin: 0 auto; max-width: 480px; }
+  .landing-steps { list-style: none; counter-reset: step; margin: 26px auto 0; padding: 0; max-width: 440px; text-align: left; font-size: 14.5px; color: var(--text-2); }
+  .landing-steps li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; padding: 7px 0; }
+  .landing-steps li::before { content: counter(step); font: 500 12px 'Geist Mono', ui-monospace, monospace; color: var(--text-3); padding-top: 3px; }
+  .landing-steps li > * { grid-column: 2; } .landing-steps li { display: block; padding-left: 26px; position: relative; } .landing-steps li::before { position: absolute; left: 0; top: 7px; }
+  .landing-steps b { color: var(--text); font-weight: 600; }
+  .landing-box { margin: 28px auto 0; padding: 22px 20px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .landing-box .signin { min-height: 44px; display: flex; justify-content: center; }
+  .landing-note { margin: 0; font-size: 13px; color: var(--text-3); }
+  .landing-foot { margin: 22px 0 0; font-size: 12.5px; } .landing-foot a { color: var(--text-3); text-underline-offset: 3px; }
+  .user { position: relative; flex: none; }
+  .user-btn { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; font-size: 13px; }
+  .user-btn:hover { background: var(--hover); }
+  .user-btn i { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--you); color: #fff; font-style: normal; font-weight: 600; font-size: 12px; }
+  .user-btn span { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .user-menu { position: absolute; right: 0; top: 38px; z-index: 20; min-width: 210px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 28px rgba(0,0,0,.14); }
+  .user-who { padding: 8px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; font-size: 13px; }
+  .user-who b { display: block; font-weight: 600; } .user-who span { color: var(--text-3); font-size: 12px; word-break: break-all; }
+  .user-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 13.5px; }
+  .user-menu button:hover { background: var(--hover); }
+  #topSignIn { flex: none; }
   .topbar { display: flex; align-items: center; gap: 12px; padding: 12px 24px; min-height: 48px; }
   .topbar .brand { display: none; padding: 0; font-size: 20px; flex: none; }
   .top-title { font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
@@ -306,6 +336,7 @@
     .bar-row, .axis { grid-template-columns: 16px 92px 1fr 30px; gap: 8px; }
     #count { display: none; }
     #profileBtnTop { display: inline; margin-left: auto; }
+    .user-btn { padding: 0 4px; } .user-btn span { display: none; }
     .topbar { gap: 10px; }
     .prow { grid-template-columns: 96px 1fr auto; gap: 8px; }
     .chart-head { flex-wrap: wrap; }
@@ -326,8 +357,28 @@
   }
 </style>
 </head>
-<body>
+<body class="boot">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter></svg>
+<div class="landing" id="landing" hidden>
+  <div class="landing-in">
+    <div class="brand serif landing-brand"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 17 16H1L9 1.5Z" fill="currentColor"/></svg>Outsmart</div>
+    <div class="landing-art" id="landingArt" aria-hidden="true"></div>
+    <h1 class="serif">Are you smarter than the machine?</h1>
+    <p class="landing-sub">Answer real questions about building AI agents. Small AI models answer the same question, a judge scores everyone blind, and you see where you rank.</p>
+    <ol class="landing-steps">
+      <li><b>Answer</b> a scenario, by typing, speaking or working in a small repository.</li>
+      <li><b>Compare</b> with two AI models, scored by an independent judge.</li>
+      <li><b>Challenge</b> a friend to beat you on the same question.</li>
+    </ol>
+    <div class="landing-box">
+      <div class="signin" id="signinLanding"></div>
+      <p class="landing-note">Sign in to keep your history and open it on any device.</p>
+      <p class="code-msg" id="landingMsg" hidden></p>
+      <button type="button" class="link-btn" id="guestBtn">Continue without signing in</button>
+    </div>
+    <p class="landing-foot"><a href="/privacy.html">Privacy</a></p>
+  </div>
+</div>
 <div class="app">
   <aside class="side">
     <div class="brand serif">
@@ -359,6 +410,15 @@
       <span class="top-title" id="topTitle"></span>
       <button class="link-btn" id="profileBtnTop">Profile</button>
       <span class="pill mono" id="category"></span>
+      <div class="user" id="user" hidden>
+        <button type="button" class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false"><i id="userInitial"></i><span id="userName"></span></button>
+        <div class="user-menu" id="userMenu" hidden>
+          <div class="user-who"><b id="userFull"></b><span id="userEmail"></span></div>
+          <button type="button" id="userProfile">Your profile</button>
+          <button type="button" id="userSignOut">Sign out</button>
+        </div>
+      </div>
+      <button type="button" class="ask-btn" id="topSignIn" hidden>Sign in</button>
     </div>
 
     <div class="scroll" id="scroll">
@@ -915,6 +975,11 @@ function drawCode() {
     : 'Sign in with Google to keep your history safe and open it on any device. Rounds already played in this browser are kept.';
   $('signinProfile').hidden = !!u; $('signOut').hidden = !u;
   $('signinSide').hidden = !googleId || !!u;
+  $('user').hidden = !u; $('topSignIn').hidden = !googleId || !!u;
+  if (u) {
+    $('userInitial').textContent = (u.name || '?').trim().charAt(0).toUpperCase();
+    $('userName').textContent = u.name; $('userFull').textContent = u.name; $('userEmail').textContent = u.email || '';
+  }
 }
 // Upload rounds this browser has not sent yet and fetch the ones it is missing. `useCode` joins an existing profile.
 async function syncNow(useCode) {
@@ -957,26 +1022,43 @@ function setupGoogle(clientId) {
   tag.onload = () => {
     google.accounts.id.initialize({ client_id: clientId, callback: onGoogle });
     google.accounts.id.renderButton($('signinSide'), { theme: 'outline', size: 'medium', text: 'signin_with', shape: 'pill' });
+    google.accounts.id.renderButton($('signinLanding'), { theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
     google.accounts.id.renderButton($('signinProfile'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
   };
   document.head.appendChild(tag);
 }
 // Google hands back a signed token; the server confirms it and tells us which profile belongs to the account.
 async function onGoogle(response) {
-  const msg = $('signinMsg'); msg.hidden = true;
+  const msg = $('landing').hidden ? $('signinMsg') : $('landingMsg'); msg.hidden = true;
   const out = await post('/api/login', { credential: response.credential, code: playerCode() }).catch((e) => ({ error: e.message }));
   if (!out || out.error || !out.code) { msg.textContent = (out && out.error) || 'Sign-in failed. Try again.'; msg.hidden = false; return; }
   try {
     localStorage.setItem('outsmart.user', JSON.stringify({ name: out.name, email: out.email }));
     if (!savedName()) localStorage.setItem('outsmart.name', out.name);
   } catch {}
+  showLanding(false);
   if (out.code !== playerCode()) await syncNow(out.code); // join the account's profile, bringing this browser's rounds
   drawCode(); drawHistory();
   if (!$('profile').hidden) drawProfile();
 }
+// The landing page greets visitors who are not signed in (only when Google sign-in is set up).
+const isGuest = () => { try { return localStorage.getItem('outsmart.guest') === '1'; } catch { return false; } };
+function showLanding(on) {
+  if (on && !$('landingArt').firstChild) {
+    $('landingArt').innerHTML = humanSketch('even') + '<span class="vs">vs</span>' + robotSketch('qwen3.5-9b', 9, 'even') + robotSketch('gemma-4-31b-it', 31, 'even');
+  }
+  $('landing').hidden = !on;
+  document.body.classList.remove('boot');
+}
+$('guestBtn').onclick = () => { try { localStorage.setItem('outsmart.guest', '1'); } catch {} showLanding(false); $('answer').focus(); };
+$('topSignIn').onclick = () => showLanding(true);
+$('userBtn').onclick = (e) => { e.stopPropagation(); const open = $('userMenu').hidden; $('userMenu').hidden = !open; $('userBtn').setAttribute('aria-expanded', String(open)); };
+document.addEventListener('click', (e) => { if (!$('user').contains(e.target)) { $('userMenu').hidden = true; $('userBtn').setAttribute('aria-expanded', 'false'); } });
+$('userProfile').onclick = () => { $('userMenu').hidden = true; drawProfile(); };
+$('userSignOut').onclick = () => $('signOut').onclick();
 $('signOut').onclick = () => {
   if (!confirm('Sign out? Your history stays in your account; this browser will start fresh.')) return;
-  try { ['outsmart.user', 'outsmart.code', 'outsmart.rounds', 'outsmart.name'].forEach((k) => localStorage.removeItem(k)); } catch {}
+  try { ['outsmart.user', 'outsmart.code', 'outsmart.rounds', 'outsmart.name', 'outsmart.guest'].forEach((k) => localStorage.removeItem(k)); } catch {}
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   location.href = location.pathname;
 };
@@ -1036,6 +1118,10 @@ async function loadQuestion() {
   drawTopics(q.topics);
   if (!canSync && q.sync) { canSync = true; drawCode(); syncNow(); }
   setupGoogle(q.googleClientId);
+  if (document.body.classList.contains('boot')) { // first load: greet new visitors, except those arriving on a challenge link
+    const viaChallenge = new URLSearchParams(location.search).has('c');
+    showLanding(!!q.googleClientId && !signedIn() && !isGuest() && !viaChallenge);
+  }
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);

@@ -35,7 +35,9 @@ the app keeps rounds in the browser only. There are no passwords: the code is th
 After a round, "Challenge a friend" creates a link to that question. A friend who opens it answers
 the same question against the same model answers; their answer is judged the same way, and everyone
 who played appears on each other's chart. Other players' scores and answers stay hidden until you
-have answered, only a first attempt counts, and scores are recorded by the server, not the browser.
+have answered and only a first attempt counts. A challenge can be started from any round, including
+older ones and "I don't know" rounds (the creator then is not ranked). Friends' scores are recorded by
+the server; a creator's score from an older round is taken from their browser as sent.
 Each player's answer is judged in their own run, so small differences between runs are possible.
 
 ## Configure

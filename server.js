@@ -435,7 +435,7 @@ async function play(body, send) {
   if (ch) {
     const code = await knownPlayer(body.code);
     const you = scored.find((e) => e.kind === 'human');
-    if (code && you && !(await kv('HEXISTS', `chp:${body.challenge}`, playerId(code)))) { // only a first attempt counts
+    if (code && you && ch.owner !== playerId(code) && !(await kv('HEXISTS', `chp:${body.challenge}`, playerId(code)))) { // only a first attempt counts
       await kv('HSET', `chp:${body.challenge}`, playerId(code), JSON.stringify({
         name: cleanName(body.name), score: you.score, skills: you.skills || null, answer: you.answer,
         flagged: !!(integrity && integrity.flagged), at: Date.now(),
@@ -556,14 +556,30 @@ async function challengeView(id, code) {
   const me = code ? playerId(code) : null;
   const all = [];
   for (let i = 0; i < flat.length; i += 2) all.push({ pid: flat[i], ...JSON.parse(flat[i + 1]) });
-  const played = all.some((p) => p.pid === me);
+  const played = all.some((p) => p.pid === me) || (!!me && ch.owner === me); // the creator can always see the standings
   all.sort((a, b) => (a.flagged - b.flagged) || b.score - a.score || a.at - b.at);
   const players = all.map((p) => ({
     name: p.name, you: p.pid === me, flagged: p.flagged,
     ...(played ? { score: p.score, answer: p.answer } : {}),
   }));
   const question = QUESTIONS.find((q) => q.id === ch.questionId);
-  return { id, played, players, question: question ? publicQuestion(question) : null };
+  return { id, played, players, owner: !!me && ch.owner === me, by: ch.by || (all[0] && all[0].name) || 'A friend', question: question ? publicQuestion(question) : null };
+}
+function roundFromBrowser(round) {
+  const text = (v, max) => String(v == null ? '' : v).slice(0, max);
+  const results = round && Array.isArray(round.results) ? round.results : [];
+  const you = results.find((x) => x && x.kind === 'human');
+  return {
+    questionId: text(round && round.questionId, 80),
+    you: you ? {
+      score: Math.max(0, Math.min(100, Math.round(Number(you.score) || 0))), skills: null,
+      answer: text(you.answer, 2000), flagged: !!(round && round.flagged),
+    } : null,
+    models: results.filter((x) => x && x.kind === 'model' && x.answer).slice(0, 4).map((m, i) => ({
+      name: text(m.name, 60) || 'Model', model: text(m.model, 80), slot: /^[A-Z]$/.test(m.slot) ? m.slot : String.fromCharCode(65 + i),
+      size: Number.isFinite(m.size) ? m.size : null, answer: text(m.answer, 4000),
+    })),
+  };
 }
 async function challenge(body) {
   if (!SYNC) throw new Error('Challenges need the database to be set up on this server');
@@ -571,12 +587,18 @@ async function challenge(body) {
   if (body.op === 'view') return challengeView(body.id, code);
   if (body.op !== 'create') throw new Error('Unknown request');
   if (!code) throw new Error('Your profile could not be found. Reload the page and try again.');
-  const r = body.receipt;
-  if (!r || !r.data || typeof r.sig !== 'string' || r.sig !== sign(r.data)) throw new Error('This round cannot be used for a challenge');
+  // A round finished on this server carries a signed receipt, so its score is trusted as recorded.
+  // Older rounds and "I don't know" rounds have none: their details come from the browser as sent.
+  let r = body.receipt;
+  if (!r || !r.data || typeof r.sig !== 'string' || r.sig !== sign(r.data)) r = { data: roundFromBrowser(body.round) };
   if (!QUESTIONS.some((q) => q.id === r.data.questionId)) throw new Error('This question is no longer available');
+  if (!r.data.models.length) throw new Error('This round has no model answers to compete against');
   const id = [...crypto.randomBytes(8)].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-  await kv('SET', `ch:${id}`, JSON.stringify({ questionId: r.data.questionId, models: r.data.models, created: Date.now() }));
-  await kv('HSET', `chp:${id}`, playerId(code), JSON.stringify({ name: cleanName(body.name), ...r.data.you, at: Date.now() }));
+  await kv('SET', `ch:${id}`, JSON.stringify({
+    questionId: r.data.questionId, models: r.data.models, created: Date.now(), by: cleanName(body.name), owner: playerId(code),
+  }));
+  // The creator is ranked too, unless they sat the question out.
+  if (r.data.you) await kv('HSET', `chp:${id}`, playerId(code), JSON.stringify({ name: cleanName(body.name), ...r.data.you, at: Date.now() }));
   return challengeView(id, code);
 }
 

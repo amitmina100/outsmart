@@ -1,62 +1,79 @@
 [
   {
-    "id": "bat-ball",
-    "category": "Logic",
-    "text": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost, and why do most people get this wrong?",
-    "rubric": "The ball costs 5 cents (bat $1.05). People answer 10 cents because the intuitive split of $1.10 into $1.00 and $0.10 feels right without checking that the difference would then be only 90 cents."
+    "id": "pitch-notebooklm",
+    "category": "Pitch",
+    "context": { "label": "Product", "title": "NotebookLM", "body": "Google's AI research notebook. You upload your own sources (PDFs, docs, links) and it answers questions grounded in them with citations, and can turn them into a podcast-style audio overview." },
+    "text": "Pitch this to a sceptical university professor who thinks AI tools make students lazy. You have 100 words.",
+    "rubric": "A strong pitch speaks to this specific sceptic: it meets the laziness objection head on rather than ignoring it, leans on what is distinctive (answers grounded in the student's own sources, with citations that send them back to the text), gives one concrete classroom use, and ends with a small, low-risk ask. Generic feature lists, hype and ignoring the objection are weak. Must be roughly within 100 words."
   },
   {
-    "id": "monty-hall",
-    "category": "Probability",
-    "text": "You pick one of three doors; one hides a car. The host, who knows where the car is, opens a different door showing a goat and offers you the chance to switch. Should you switch? Explain why in a way a sceptic would accept.",
-    "rubric": "Switch: it wins 2/3 of the time, staying wins 1/3. A convincing explanation notes that the host's choice is constrained by knowledge, so the initial 1/3 does not change, or uses the 100-doors analogy or enumerates cases."
+    "id": "pitch-cursor",
+    "category": "Pitch",
+    "context": { "label": "Product", "title": "Cursor", "body": "An AI-first code editor built on VS Code. It autocompletes multi-line edits, answers questions about your whole codebase, and can carry out changes across many files from a plain-English instruction." },
+    "text": "Pitch this to the CTO of a 200-engineer bank whose first reaction is \"our code never leaves the building\". You have 100 words.",
+    "rubric": "A strong pitch takes the security objection seriously first (data handling, privacy controls, a contained pilot) instead of leading with productivity hype, then gives a credible, specific benefit for a large regulated engineering org, and proposes a concrete low-risk next step such as a small pilot on non-sensitive code with measurable criteria. Vague claims, unverifiable numbers and dismissing the concern are weak."
   },
   {
-    "id": "survivorship",
-    "category": "Reasoning",
-    "text": "In WWII, analysts mapped bullet holes on returning bombers and proposed adding armour where the holes clustered. Why is that the wrong conclusion, and where should the armour go?",
-    "rubric": "Survivorship bias: the sample only includes planes that made it back, so holes show where a plane can be hit and survive. Armour should go where returning planes show no holes (engines, cockpit), since planes hit there did not return."
+    "id": "pitch-perplexity",
+    "category": "Pitch",
+    "context": { "label": "Product", "title": "Perplexity", "body": "An AI answer engine. Instead of a list of links, it reads the web for you and writes a direct answer with numbered citations to its sources, and lets you ask follow-up questions." },
+    "text": "Your friend says \"I already have Google, why would I need this?\" Convince them in 80 words, without trashing Google.",
+    "rubric": "A strong answer picks one or two concrete situations where an answer with citations beats ten links (research, comparisons, multi-step questions), is honest that search is still better for some things, sounds like a friend rather than an advert, and respects the 80-word limit and the no-trashing rule. Generic superlatives and breaking either constraint are weak."
   },
   {
-    "id": "base-rate",
-    "category": "Probability",
-    "text": "A disease affects 1 in 1,000 people. A test catches every true case but has a 5% false-positive rate. You test positive. Roughly how likely is it that you have the disease, and why is it so low?",
-    "rubric": "About 2% (1 true positive versus roughly 50 false positives per 1,000 tested, so about 1 in 51). The explanation should invoke the base rate: the disease is rare, so false positives vastly outnumber true positives."
+    "id": "product-second-message",
+    "category": "Product",
+    "text": "You are the PM for an AI chat assistant. 40% of new users send one message and never come back. What are the first three things you would investigate, and what single experiment would you run first?",
+    "rubric": "Strong answers segment before guessing (what was the first message, quality of the first response, acquisition source, intent), look at the actual first conversations, and distinguish 'got what they needed' from 'disappointed'. The experiment should be specific, cheap and tied to a hypothesis with a metric (for example, suggested follow-ups or starter prompts, measured by second-message rate or week-one retention). Laundry lists with no prioritisation and vague 'improve onboarding' are weak."
   },
   {
-    "id": "lily-pad",
-    "category": "Logic",
-    "text": "A patch of lily pads doubles in size every day and covers the whole lake on day 48. On which day did it cover half the lake, and what does this teach about exponential growth?",
-    "rubric": "Day 47. The lesson: with doubling, most of the growth happens at the very end, so things look small or manageable until just before they are not; linear intuition (day 24) fails."
+    "id": "product-regenerate",
+    "category": "Product",
+    "text": "In your AI writing assistant, users hit \"regenerate\" on 35% of responses. Is that a good sign or a bad sign? What would you measure to find out?",
+    "rubric": "The best answers say it is ambiguous and explain both readings: dissatisfaction with the first output versus healthy exploration of options. They propose measurements that separate the two, such as what happens after regenerating (accept, edit, abandon), regenerate rate by task type, how many regenerations per response, retention of heavy regenerators, and edits to the prompt before regenerating. A flat 'good' or 'bad' with no way to tell is weak."
   },
   {
-    "id": "correlation",
-    "category": "Reasoning",
-    "text": "A study finds that towns with more ice cream sales have more drownings. A councillor proposes banning ice cream near beaches. What is wrong with this reasoning, and what would you check before acting?",
-    "rubric": "Correlation is not causation; a confounder (hot weather / summer) drives both ice cream sales and swimming. Good answers name the confounder and suggest a check such as controlling for temperature or swimmer numbers."
+    "id": "product-pricing",
+    "category": "Product",
+    "text": "You are launching an AI meeting-notes tool for teams. Do you charge per seat, per meeting hour, or a flat team price? Pick one and defend it against the strongest objection.",
+    "rubric": "A strong answer commits to one model, ties it to how value and cost actually scale (AI cost scales with usage, value with meetings covered, adoption needs everyone in the meeting to be included), names the strongest real objection to its own choice and answers it, and may add a sensible guardrail such as a fair-use cap or free viewers. Refusing to choose, or ignoring cost or adoption dynamics, is weak."
   },
   {
-    "id": "explain-inflation",
-    "category": "Explain",
-    "text": "Explain to a curious 12-year-old why a government cannot simply print more money to make everyone rich.",
-    "rubric": "Money is a claim on goods, not wealth itself. Printing more without more goods means more money chasing the same stuff, so prices rise (inflation) and nobody is better off. Strong answers use a concrete, age-appropriate example and are accurate."
+    "id": "memory-what-to-remember",
+    "category": "Memory",
+    "text": "You are designing long-term memory for a personal AI assistant. What should it remember automatically, what should it never remember without asking, and how should the user see and control it?",
+    "rubric": "Strong answers draw a principled line: remember stable preferences and ongoing projects that make help better; ask before storing sensitive categories such as health, finances, relationships and information about other people. They give the user real control: a readable list of memories, edit and delete, a way to say 'forget that', a no-memory mode, and visibility when a memory is used. Bonus for noting that memories go stale. 'Remember everything' or 'remember nothing', and control that is only a buried setting, are weak."
   },
   {
-    "id": "two-children",
-    "category": "Probability",
-    "text": "A family has two children and you learn that at least one of them is a girl. What is the probability that both are girls? Explain why the answer is not one half.",
-    "rubric": "1/3. Of the equally likely outcomes BB, BG, GB, GG, knowing at least one is a girl leaves BG, GB, GG, and only one has two girls. It is not 1/2 because we were not told which child is the girl."
+    "id": "memory-boss",
+    "category": "Memory",
+    "text": "An AI assistant remembered that a user was job hunting. Weeks later, while the user was sharing their screen with their manager, it suggested \"Want me to tailor this for your interview on Friday?\" What went wrong in the product design, and how would you fix it?",
+    "rubric": "Strong answers see that the failure is not remembering but surfacing: the product used a sensitive memory proactively without regard to context or audience. Good fixes include sensitivity tiers for memories, only using sensitive memories when the user raises the topic, separating work and personal contexts, detecting or allowing a private or screen-share mode, and letting users see and scope what is remembered. Answers that only say 'do not remember things' or 'add a disclaimer' are weak."
   },
   {
-    "id": "sunk-cost",
-    "category": "Judgment",
-    "text": "A company has spent $9 million on a project that needs $1 million more to finish. A competitor just released a clearly better product for free. Should the company finish the project? Explain your reasoning.",
-    "rubric": "The $9M is a sunk cost and irrelevant. The decision depends only on whether the future $1M yields more than $1M of value given the free superior competitor, which is unlikely unless there is salvage value, a distinct niche or reusable assets. Strong answers name the sunk cost fallacy and consider the exceptions."
+    "id": "memory-context",
+    "category": "Memory",
+    "text": "A user has two years of chat history with your assistant, far more than fits in the model's context window. A new message arrives. How do you decide what the model gets to see?",
+    "rubric": "Strong answers describe layers rather than one trick: a small always-present profile of stable facts and preferences, retrieval of past conversations relevant to the new message, recency weighting, and summaries in place of raw transcripts. They mention tradeoffs such as cost and latency, stale or contradictory memories, and not injecting irrelevant personal detail. 'Just use a bigger context window' or 'use a vector database' with nothing else is weak."
   },
   {
-    "id": "fermi-piano",
-    "category": "Estimation",
-    "text": "Roughly how many piano tuners work in a city of 3 million people? Show the chain of estimates you used.",
-    "rubric": "A plausible Fermi chain: households, share with pianos, tunings per year, tunings a tuner does per year. Sensible answers land roughly between 30 and 300. Clear, defensible assumptions matter more than the exact number."
+    "id": "repo-ollama",
+    "category": "Repo",
+    "context": { "label": "GitHub repository", "title": "ollama/ollama", "body": "Run open-source language models on your own machine with one command, for example \"ollama run llama3\". It handles downloading, hardware setup and serving a local API.", "url": "https://github.com/ollama/ollama" },
+    "text": "Running local models was possible long before this project existed. Why did it catch on so widely, and what is the one lesson other developer tools should take from it?",
+    "rubric": "Strong answers credit developer experience over raw capability: one-command install and run, sensible defaults, a familiar pull-and-run mental model borrowed from Docker, hiding quantisation and hardware setup, and a local API that other tools could build on. The lesson should be a single sharp, transferable principle (for example, time-to-first-success beats feature count), not a list. Answers that only say 'it is open source' or 'local AI is popular' are weak."
+  },
+  {
+    "id": "repo-langchain",
+    "category": "Repo",
+    "context": { "label": "GitHub repository", "title": "langchain-ai/langchain", "body": "A popular framework for building applications on top of language models: prompts, chains, tools, retrieval and agents, with integrations for hundreds of models and data sources.", "url": "https://github.com/langchain-ai/langchain" },
+    "text": "Critics say this framework has too many abstractions, and that calling the model API directly is simpler. You are now the lead maintainer. What do you cut, what do you keep, and why?",
+    "rubric": "Strong answers engage with the criticism instead of dismissing or simply agreeing with it. They keep what is hard to rebuild and widely valuable (integrations, common interfaces across model providers, retrieval building blocks) and cut or slim layers that hide simple things (thin wrappers around prompts and single calls, overlapping ways to do the same thing). They acknowledge the cost of breaking existing users and propose a path such as deprecation and a small core. All-or-nothing answers are weak."
+  },
+  {
+    "id": "repo-sponsor",
+    "category": "Repo",
+    "text": "You maintain an open-source project with 30,000 stars, 1,200 open issues and two unpaid maintainers. A large company offers to fund two full-time engineers in exchange for \"meaningful influence over the roadmap\". What do you do?",
+    "rubric": "Strong answers neither grab the money nor refuse on principle. They recognise that the project is unsustainable as is, then negotiate terms that protect it: define what 'influence' means in writing, keep final say with maintainers or a neutral governance structure, keep the licence and openness fixed, make funded work public, and plan for the sponsor leaving. Bonus for considering the community's trust and alternative funding. Answers that ignore either the burnout or the capture risk are weak."
   }
 ]

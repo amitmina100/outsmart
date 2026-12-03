@@ -25,7 +25,9 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 
 ## How it works
 
-- `questions.json` holds the question bank. Each question has a `rubric` that only the judge sees.
+- `questions.json` holds the question bank: product pitches, product decisions, AI memory design and
+  GitHub repositories. A question can carry a `context` card (a product or repo to react to), and each
+  has a `rubric` that only the judge sees. Edit this file to add or swap questions.
 - `POST /api/play` asks the contestants in parallel, then shuffles all answers, labels them A/B/C
   and sends them to the judge, which returns a 0-100 score and a one-line note per answer.
   The judge never learns which answer is the human's.

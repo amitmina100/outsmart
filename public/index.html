@@ -319,7 +319,9 @@
   .ch-go[hidden] { display: none; }
   .ch-bar .ch-msg { margin: 0; text-align: right; }
   .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }
-  #chEmail { width: 220px; }
+  #chEmail { width: 240px; }
+  .ch-row .send { height: 30px; }
+  #chMailName[hidden] { display: none; }
   .ch-row input, .ch-join input { height: 30px; width: 180px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
   .ch-link span { padding: 5px 10px; border-radius: 8px; background: var(--hover); font-size: 12.5px; color: var(--text); max-width: min(520px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ch-msg { margin: 0; font-size: 13px; color: var(--text-2); }
@@ -506,9 +508,10 @@
           </div>
           <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
           <form class="ch-row" id="chMailRow" hidden>
-            <label for="chEmail">Or email it</label>
-            <input id="chEmail" type="email" maxlength="254" placeholder="Friend's email" autocomplete="off" required>
-            <button type="submit" class="ask-btn" id="chSend">Send invite</button>
+            <input id="chMailName" maxlength="24" placeholder="Your name" autocomplete="nickname" aria-label="Your name, shown to your friend">
+            <input id="chEmail" type="email" maxlength="254" placeholder="Friend's email" autocomplete="off" aria-label="Friend's email" required>
+            <button type="submit" class="send" id="chSend">Send challenge</button>
+            <button type="button" class="link-btn" id="chCopyAlt">or copy a link</button>
           </form>
           <p class="ch-msg" id="chMsg" hidden></p>
         </div>
@@ -1413,7 +1416,7 @@ async function refreshFriends(r) {
   if (!view || !view.players || viewingId !== r.id) return;
   if (view.owner && !r.chOwner) {
     r.chOwner = true; store.save(store.load().map((x) => (x.id === r.id ? { ...x, chOwner: true } : x)));
-    $('chMailRow').hidden = !canEmail;
+    drawChallengeControls(r);
   }
   const friends = view.players.filter((p) => !p.you && p.score !== undefined);
   if (JSON.stringify(friends) === JSON.stringify(r.friends || [])) return;
@@ -1421,28 +1424,43 @@ async function refreshFriends(r) {
   store.save(store.load().map((x) => (x.id === r.id ? { ...x, friends, synced: false } : x))); syncNow();
   $('panels').textContent = ''; render(r);
 }
+// With email set up, challenging is one step: friend's email, Send. Without it, the player makes a link to share.
+const myName = () => savedName() || ((signedIn() || {}).name || '').split(' ')[0].slice(0, 24);
 function drawChallengeControls(r) {
   const can = canSync && r && (r.challengeId || r.results.some((x) => x.kind === 'model'));
-  $('challengeBtn').hidden = !can || !!r.challengeId;
-  $('chRow').hidden = true; $('chMsg').hidden = true;
-  $('chLinkRow').hidden = !(can && r.challengeId);
+  const mine = can && (!r.challengeId || r.chOwner); // not a friend's challenge this player joined
+  $('challengeBtn').hidden = !(mine && (canEmail || !r.challengeId));
+  $('chRow').hidden = true; $('chMsg').hidden = true; $('chMailRow').hidden = true; $('chEmail').value = '';
+  $('chLinkRow').hidden = !(can && r.challengeId && !(canEmail && mine));
   if (can && r.challengeId) $('chLink').textContent = challengeUrl(r.challengeId);
-  $('chMailRow').hidden = !(can && canEmail && r.challengeId && r.chOwner); $('chEmail').value = '';
 }
-$('challengeBtn').onclick = () => { $('chRow').hidden = false; $('chName').value = $('chName').value || savedName(); $('chName').focus(); };
-$('chCreate').onclick = async () => {
-  const r = lastRound; const name = $('chName').value.trim();
-  if (!r || !name) { $('chName').focus(); return; }
+$('challengeBtn').onclick = () => {
+  if (canEmail) {
+    $('chMailRow').hidden = false; $('chMailName').hidden = !!myName(); $('chMsg').hidden = true;
+    ($('chMailName').hidden ? $('chEmail') : $('chMailName')).focus();
+  } else { $('chRow').hidden = false; $('chName').value = $('chName').value || savedName(); $('chName').focus(); }
+};
+// Creates the challenge for a round if it has none yet. Returns an error message, or '' when the round has a challenge.
+async function ensureChallenge(r, name) {
+  if (r.challengeId) return '';
   try { localStorage.setItem('outsmart.name', name); } catch {}
-  $('chCreate').disabled = true;
   if (!playerCode()) await syncNow();
   const view = await post('/api/challenge', { op: 'create', receipt: r.receipt || null, name, code: playerCode(),
     round: { questionId: r.question.id, results: r.results, flagged: !!(r.integrity && r.integrity.flagged) } }).catch((e) => ({ error: e.message }));
-  $('chCreate').disabled = false;
-  if (!view || view.error || !view.id) { $('chMsg').textContent = (view && view.error) || 'Could not create the link. Try again.'; $('chMsg').hidden = false; return; }
+  if (!view || view.error || !view.id) return (view && view.error) || 'Could not create the challenge. Try again.';
   r.challengeId = view.id; r.friends = []; r.chOwner = true;
   store.save(store.load().map((x) => (x.id === r.id ? { ...x, challengeId: view.id, friends: [], chOwner: true, synced: false } : x))); syncNow();
-  drawChallengeControls(r); drawHistory();
+  $('chLink').textContent = challengeUrl(view.id); drawHistory();
+  return '';
+}
+$('chCreate').onclick = async () => {
+  const r = lastRound; const name = $('chName').value.trim();
+  if (!r || !name) { $('chName').focus(); return; }
+  $('chCreate').disabled = true;
+  const err = await ensureChallenge(r, name);
+  $('chCreate').disabled = false;
+  if (err) { $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
+  drawChallengeControls(r);
   copyLink('Link copied. Send it to a friend; when they answer, they appear on this chart.');
 };
 async function copyLink(done) {
@@ -1452,16 +1470,28 @@ async function copyLink(done) {
   msg.hidden = false;
 }
 $('chCopy').onclick = () => copyLink();
+const mailName = () => myName() || $('chMailName').value.trim();
 $('chMailRow').onsubmit = async (e) => {
   e.preventDefault();
-  const r = lastRound, email = $('chEmail').value.trim(), msg = $('chMsg');
-  if (!r || !r.challengeId || !email) return;
+  const r = lastRound, email = $('chEmail').value.trim(), msg = $('chMsg'), name = mailName();
+  if (!r || !email) return;
+  if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
   $('chSend').disabled = true; $('chSend').textContent = 'Sending…';
-  const out = await post('/api/challenge', { op: 'invite', id: r.challengeId, email, code: playerCode() }).catch((err) => ({ error: err.message }));
-  $('chSend').disabled = false; $('chSend').textContent = 'Send invite';
-  if (out && out.sent) { msg.textContent = `Invitation sent to ${email}. You can send another.`; $('chEmail').value = ''; }
-  else msg.textContent = (out && out.error) || 'The email could not be sent. Copy the link instead.';
+  const err = await ensureChallenge(r, name);
+  const out = err ? { error: err } : await post('/api/challenge', { op: 'invite', id: r.challengeId, email, code: playerCode() }).catch((x) => ({ error: x.message }));
+  $('chSend').disabled = false; $('chSend').textContent = 'Send challenge';
+  if (out && out.sent) { msg.textContent = `Challenge sent to ${email}. They appear on this chart when they answer.`; $('chEmail').value = ''; $('chMailName').hidden = true; }
+  else msg.textContent = (out && out.error) || 'The email could not be sent. Copy a link instead.';
   msg.hidden = false;
+};
+$('chCopyAlt').onclick = async () => {
+  const r = lastRound, name = mailName();
+  if (!r) return;
+  if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
+  const err = await ensureChallenge(r, name);
+  if (err) { $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
+  await copyLink('Link copied. Send it to a friend.');
+  if ($('chMsg').textContent.startsWith('Copy the link')) $('chLinkRow').hidden = false;
 };
 $('chName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chCreate').click(); });
 

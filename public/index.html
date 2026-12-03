@@ -199,7 +199,12 @@
   .panel-note span { color: var(--text-3); }
   .foot { text-align: center; font-size: 12px; color: var(--text-3); margin-top: 20px; }
   .code-card { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 28px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--text-2); }
-  .code-card p { margin: 6px 0 0; line-height: 1.5; }
+  .code-card p, .account p { margin: 6px 0 0; line-height: 1.5; }
+  .account { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 28px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--text-2); }
+  .account + .code-card { margin-top: 14px; }
+  .account-who { font-size: 17px; color: var(--text); margin-top: 4px; font-weight: 500; }
+  .signin { min-height: 0; color-scheme: light; }
+  .side-signin { padding: 8px 8px 0 33px; }
   .code-label, .code-card label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
   .code-val { font-size: 22px; letter-spacing: 0.06em; color: var(--text); margin-top: 4px; }
   .code-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
@@ -305,7 +310,7 @@
     .prow { grid-template-columns: 96px 1fr auto; gap: 8px; }
     .chart-head { flex-wrap: wrap; }
     .pf-grid { grid-template-columns: 1fr; }
-    .code-card { grid-template-columns: 1fr; }
+    .code-card, .account { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
     .repo { font-size: 11px; }
     .ln { grid-template-columns: 16px 24px 1fr; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 8px; }
@@ -337,6 +342,7 @@
       Your profile
     </button>
     <button type="button" class="save-note" id="saveNote" title="Open your profile">History is saved in this browser only</button>
+    <div class="signin side-signin" id="signinSide" hidden></div>
     <div class="side-label row">Topics <i id="topicsNote"></i><button type="button" id="topicsClear" hidden>All topics</button></div>
     <div class="topics" id="topics" role="group" aria-label="Choose topics"></div>
     <p class="topics-help" id="topicsHelp"></p>
@@ -380,6 +386,18 @@
         </div>
         <p class="pf-legend"><i></i> marks the average of the models you faced.</p>
         <p class="foot" id="pfFoot"></p>
+        <div class="account" id="account" hidden>
+          <div>
+            <div class="code-label">Account</div>
+            <div class="account-who" id="accountWho"></div>
+            <p id="accountText"></p>
+          </div>
+          <div class="code-actions">
+            <div class="signin" id="signinProfile"></div>
+            <button type="button" class="ask-btn" id="signOut" hidden>Sign out</button>
+            <p class="code-msg" id="signinMsg" hidden></p>
+          </div>
+        </div>
         <div class="code-card" id="codeCard" hidden>
           <div>
             <div class="code-label">Your player code</div>
@@ -888,7 +906,15 @@ const post = async (url, body) => (await fetch(url, { method: 'POST', headers: {
 function drawCode() {
   $('codeCard').hidden = !canSync;
   $('codeVal').textContent = playerCode() || '…';
-  $('saveNote').textContent = canSync ? 'Saved to your profile' + (playerCode() ? ' · code ' + playerCode() : '') : 'History is saved in this browser only';
+  const u = signedIn();
+  $('saveNote').textContent = u ? 'Signed in as ' + u.name : canSync ? 'Saved to your profile' + (playerCode() ? ' · code ' + playerCode() : '') : 'History is saved in this browser only';
+  $('account').hidden = !googleId;
+  $('accountWho').textContent = u ? u.name : 'Not signed in';
+  $('accountText').textContent = u
+    ? `${u.email ? u.email + '. ' : ''}Your history follows your Google account: sign in on any browser to open it.`
+    : 'Sign in with Google to keep your history safe and open it on any device. Rounds already played in this browser are kept.';
+  $('signinProfile').hidden = !!u; $('signOut').hidden = !u;
+  $('signinSide').hidden = !googleId || !!u;
 }
 // Upload rounds this browser has not sent yet and fetch the ones it is missing. `useCode` joins an existing profile.
 async function syncNow(useCode) {
@@ -919,6 +945,41 @@ async function syncNow(useCode) {
   return syncing;
 }
 $('saveNote').onclick = () => drawProfile();
+
+/* ---------- sign in with Google (optional) ---------- */
+let googleId = '';
+const signedIn = () => { try { return JSON.parse(localStorage.getItem('outsmart.user') || 'null'); } catch { return null; } };
+function setupGoogle(clientId) {
+  if (googleId || !clientId) return;
+  googleId = clientId; drawCode();
+  const tag = document.createElement('script');
+  tag.src = 'https://accounts.google.com/gsi/client'; tag.async = true;
+  tag.onload = () => {
+    google.accounts.id.initialize({ client_id: clientId, callback: onGoogle });
+    google.accounts.id.renderButton($('signinSide'), { theme: 'outline', size: 'medium', text: 'signin_with', shape: 'pill' });
+    google.accounts.id.renderButton($('signinProfile'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
+  };
+  document.head.appendChild(tag);
+}
+// Google hands back a signed token; the server confirms it and tells us which profile belongs to the account.
+async function onGoogle(response) {
+  const msg = $('signinMsg'); msg.hidden = true;
+  const out = await post('/api/login', { credential: response.credential, code: playerCode() }).catch((e) => ({ error: e.message }));
+  if (!out || out.error || !out.code) { msg.textContent = (out && out.error) || 'Sign-in failed. Try again.'; msg.hidden = false; return; }
+  try {
+    localStorage.setItem('outsmart.user', JSON.stringify({ name: out.name, email: out.email }));
+    if (!savedName()) localStorage.setItem('outsmart.name', out.name);
+  } catch {}
+  if (out.code !== playerCode()) await syncNow(out.code); // join the account's profile, bringing this browser's rounds
+  drawCode(); drawHistory();
+  if (!$('profile').hidden) drawProfile();
+}
+$('signOut').onclick = () => {
+  if (!confirm('Sign out? Your history stays in your account; this browser will start fresh.')) return;
+  try { ['outsmart.user', 'outsmart.code', 'outsmart.rounds', 'outsmart.name'].forEach((k) => localStorage.removeItem(k)); } catch {}
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  location.href = location.pathname;
+};
 $('codeCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(playerCode()); $('codeCopy').textContent = 'Copied'; setTimeout(() => { $('codeCopy').textContent = 'Copy code'; }, 1500); } catch {}
 };
@@ -974,6 +1035,7 @@ async function loadQuestion() {
   const q = await (await fetch('/api/question?' + qs)).json();
   drawTopics(q.topics);
   if (!canSync && q.sync) { canSync = true; drawCode(); syncNow(); }
+  setupGoogle(q.googleClientId);
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);

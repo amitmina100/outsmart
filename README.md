@@ -40,6 +40,14 @@ older ones and "I don't know" rounds (the creator then is not ranked). Friends' 
 the server; a creator's score from an older round is taken from their browser as sent.
 Each player's answer is judged in their own run, so small differences between runs are possible.
 
+### Sign in with Google (optional, needs the database)
+
+Create an OAuth client ID of type "Web application" in Google Cloud Console (APIs & Services >
+Credentials), add the site's address under "Authorized JavaScript origins", and set the client ID as
+`GOOGLE_CLIENT_ID` in Vercel. No client secret is used. A "Sign in with Google" button then appears;
+the first sign-in ties the browser's existing profile to the Google account, and signing in elsewhere
+opens the same profile. Playing without signing in still works.
+
 ## Configure
 
 | Env var | Default | Purpose |

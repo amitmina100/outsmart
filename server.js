@@ -523,6 +523,30 @@ async function sync(body) {
   return { code, missing, ids: stored.map(Number) }; // ids lets a browser drop rounds cleared elsewhere
 }
 
+// ---- Sign in with Google (optional; needs the database and GOOGLE_CLIENT_ID). The browser gets an
+// ID token from Google and sends it here; Google confirms it, and the Google account is tied to a
+// player code. Signing in on another browser then opens the same profile without typing the code.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const TOKENINFO_URL = process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo';
+async function login(body) {
+  if (!SYNC || !GOOGLE_CLIENT_ID) throw new Error('Sign-in is not set up on this server');
+  const res = await fetch(`${TOKENINFO_URL}?id_token=${encodeURIComponent(String(body.credential || ''))}`);
+  const info = await res.json().catch(() => ({}));
+  const issuers = ['accounts.google.com', 'https://accounts.google.com'];
+  if (!res.ok || info.aud !== GOOGLE_CLIENT_ID || !issuers.includes(info.iss) || !info.sub || Number(info.exp) * 1000 < Date.now()) {
+    throw new Error('Google sign-in could not be confirmed. Try again.');
+  }
+  const key = `google:${info.sub}`;
+  let code = await kv('GET', key);
+  const firstTime = !code;
+  if (!code) { // first sign-in: this browser's profile becomes the account's profile
+    code = (await knownPlayer(body.code)) || newCode();
+    await kv('SET', `player:${code}`, new Date().toISOString());
+    await kv('SET', key, code);
+  }
+  return { code, firstTime, name: cleanName(info.given_name || info.name || 'Player'), email: String(info.email || '') };
+}
+
 const publicQuestion = (q) => ({ id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null });
 
 // ---- Challenges: a player shares a link to the question they just answered. Friends who open it
@@ -623,10 +647,18 @@ async function handler(req, res) {
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      ...publicQuestion(q), demo: DEMO, sync: SYNC,
+      ...publicQuestion(q), demo: DEMO, sync: SYNC, googleClientId: SYNC ? GOOGLE_CLIENT_ID : '',
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/login') {
+    let out, status = 200;
+    try { out = await login(await readJson(req)); }
+    catch (err) { console.error(err); status = 400; out = { error: err.message }; }
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(out));
   }
 
   if (req.method === 'POST' && url.pathname === '/api/challenge') {

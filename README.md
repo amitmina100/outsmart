@@ -1,4 +1,4 @@
-# Outsmart
+# Unturing
 
 Are you smarter than the machine? You answer a question, two small open-source models answer the
 same question, and an independent LLM judge scores all three blind. A ranked bar chart shows where
@@ -44,7 +44,7 @@ Each player's answer is judged in their own run, so small differences between ru
 ### Email invitations (optional, need the database)
 
 Create a [Resend](https://resend.com) account, verify a sending domain there, and set `RESEND_API_KEY`
-and `EMAIL_FROM` (for example `Outsmart <play@yourdomain.com>`) in Vercel. The creator of a challenge
+and `EMAIL_FROM` (for example `Unturing <play@yourdomain.com>`) in Vercel. The creator of a challenge
 then challenges in one step (the button opens a field for the friend's email and a Send button, with
 "or copy a link" beside it); the friend receives a short email explaining the
 challenge with an "Accept challenge" button. Without a verified domain Resend only delivers to the

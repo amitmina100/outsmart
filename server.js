@@ -1,4 +1,4 @@
-// Outsmart — are you smarter than the machine?
+// Unturing — are you smarter than the machine?
 // Zero-dependency Node server (Node 18+). Run: OPENROUTER_API_KEY=... node server.js
 const http = require('http');
 const fs = require('fs');
@@ -45,7 +45,7 @@ async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extr
     headers: {
       Authorization: `Bearer ${API_KEY}`,
       'Content-Type': 'application/json',
-      'X-Title': 'Outsmart',
+      'X-Title': 'Unturing',
     },
     body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, ...extra }),
     signal: AbortSignal.timeout(60_000),
@@ -631,22 +631,22 @@ function siteOrigin(req) {
 }
 function inviteEmail(by, question, link) {
   const topic = question ? question.category : 'AI agents';
-  const subject = `${by} challenged you on Outsmart`;
-  const text = `${by} challenged you on Outsmart.\n\nOutsmart asks one scenario question about building AI agents (this one is on: ${topic}). `
+  const subject = `${by} challenged you on Unturing`;
+  const text = `${by} challenged you on Unturing.\n\nUnturing asks one scenario question about building AI agents (this one is on: ${topic}). `
     + `You answer in your own words, small AI models answer the same question, and a judge scores everyone blind. `
     + `Answer the same question ${by} got and see who ranks higher: you, ${by} or the machines.\n\nAccept the challenge: ${link}\n\n`
     + `It takes about three minutes. You sign in with Google to play.\n\nYou got this email because ${by} entered your address. If you don't know them, ignore it; no account was created.`;
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#faf9f6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f6;padding:32px 16px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e1d8;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1b1a18;">
-<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;">&#9650; Outsmart</td></tr>
+<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;">&#9650; Unturing</td></tr>
 <tr><td style="padding:18px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;">${esc(by)} challenged you.</td></tr>
-<tr><td style="padding:14px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Outsmart asks one scenario question about building AI agents. You answer in your own words, small AI models answer the same question, and a judge scores everyone blind.</td></tr>
+<tr><td style="padding:14px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Unturing asks one scenario question about building AI agents. You answer in your own words, small AI models answer the same question, and a judge scores everyone blind.</td></tr>
 <tr><td style="padding:12px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Answer the same question ${esc(by)} got and see who ranks higher: you, ${esc(by)} or the machines.</td></tr>
 <tr><td style="padding:16px 32px 0;"><span style="display:inline-block;padding:4px 10px;border:1px solid #e5e1d8;border-radius:999px;font-family:Menlo,Consolas,monospace;font-size:12px;color:#4d4a44;">Topic: ${esc(topic)}</span></td></tr>
 <tr><td style="padding:24px 32px 0;"><a href="${esc(link)}" style="display:inline-block;background:#b4530a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:13px 24px;border-radius:10px;">Accept challenge</a></td></tr>
 <tr><td style="padding:14px 32px 24px;font-size:13px;line-height:1.6;color:#7d786f;">About three minutes. You sign in with Google to play.</td></tr>
-<tr><td style="padding:22px 32px 28px;font-size:12px;line-height:1.6;color:#9a958b;border-top:1px solid #efece6;">You got this email because ${esc(by)} entered your address on Outsmart. If you don't know them, ignore it; no account was created.<br>Button not working? Open ${esc(link)}</td></tr>
+<tr><td style="padding:22px 32px 28px;font-size:12px;line-height:1.6;color:#9a958b;border-top:1px solid #efece6;">You got this email because ${esc(by)} entered your address on Unturing. If you don't know them, ignore it; no account was created.<br>Button not working? Open ${esc(link)}</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -779,7 +779,7 @@ async function handler(req, res) {
 const server = http.createServer(handler);
 
 if (require.main === module) server.listen(PORT, () => {
-  console.log(`Outsmart running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
+  console.log(`Unturing running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
   console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}  |  Judge: ${JUDGE}`);
 });
 

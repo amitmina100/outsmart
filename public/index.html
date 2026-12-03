@@ -42,7 +42,7 @@
   .app { display: grid; grid-template-columns: 264px 1fr; height: 100%; }
 
   /* sidebar */
-  .side { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; padding: 14px 10px; }
+  .side { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; padding: 14px 10px; overflow-y: auto; }
   .brand { display: flex; align-items: center; gap: 8px; font-size: 22px; letter-spacing: -0.02em; padding: 0 8px 14px; }
   .nav-btn {
     display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
@@ -50,13 +50,13 @@
   }
   .nav-btn:hover { background: var(--hover); }
   .side-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); padding: 18px 8px 6px; }
-  .history { flex: 1; min-height: 0; overflow-y: auto; }
+  .history { flex: 1 0 auto; min-height: 44px; max-height: 260px; overflow-y: auto; margin-bottom: 14px; }
   .history .nav-btn { color: var(--text-2); }
   .history .nav-btn.current { background: var(--hover); color: var(--text); }
   .history .q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .history .r { font-size: 11px; color: var(--text-3); flex: none; }
   .history .empty { font-size: 13px; color: var(--text-3); padding: 4px 8px; }
-  .lineup { border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; color: var(--text-2); line-height: 1.7; }
+  .lineup { flex: none; margin-top: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; color: var(--text-2); line-height: 1.7; }
   .lineup b { display: block; font-weight: 500; color: var(--text-3); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
   .lineup b + span { display: block; margin-bottom: 8px; overflow-wrap: anywhere; }
   .lineup span:last-child { margin-bottom: 0; }

@@ -319,6 +319,8 @@
   .ch-go[hidden] { display: none; }
   .ch-bar .ch-msg { margin: 0; text-align: right; }
   .ch-msg.ok { display: inline-flex; align-items: center; gap: 7px; color: var(--add); font-weight: 500; }
+  .ch-msg.ok { transition: opacity .6s ease; }
+  .ch-msg.ok.fade { opacity: 0; }
   .ch-msg.ok::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--add) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9.4l2.7 2.6L13 6.6'/%3E%3C/svg%3E") center / 18px no-repeat; }
   .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }
   #chEmail { width: 240px; }
@@ -1441,7 +1443,7 @@ function drawChallengeControls(r) {
   const can = canSync && r && (r.draft ? !challenge : (r.challengeId || r.results.some((x) => x.kind === 'model')));
   const mine = can && (!r.challengeId || r.chOwner); // not a friend's challenge this player joined
   $('challengeBtn').hidden = !(mine && (canEmail || !r.challengeId));
-  $('chRow').hidden = true; $('chMsg').hidden = true; $('chMsg').classList.remove('ok'); $('chMailRow').hidden = true; $('chEmail').value = '';
+  $('chRow').hidden = true; $('chMsg').hidden = true; clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMailRow').hidden = true; $('chEmail').value = '';
   $('chLinkRow').hidden = !(can && r.challengeId && !(canEmail && mine));
   if (can && r.challengeId) $('chLink').textContent = challengeUrl(r.challengeId);
 }
@@ -1471,17 +1473,18 @@ $('chCreate').onclick = async () => {
   $('chCreate').disabled = true;
   const err = await ensureChallenge(r, name);
   $('chCreate').disabled = false;
-  if (err) { $('chMsg').classList.remove('ok'); $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
+  if (err) { clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
   drawChallengeControls(r);
   copyLink('Link copied. Send it to a friend; when they answer, they appear on this chart.');
 };
 async function copyLink(done) {
-  const msg = $('chMsg'); msg.classList.remove('ok');
+  const msg = $('chMsg'); clearTimeout(okTimer); msg.classList.remove('ok', 'fade');
   try { await navigator.clipboard.writeText($('chLink').textContent); msg.textContent = done || 'Link copied.'; }
   catch { msg.textContent = 'Copy the link above and send it to a friend.'; }
   msg.hidden = false;
 }
 $('chCopy').onclick = () => copyLink();
+let okTimer = null;
 const mailName = () => myName() || $('chMailName').value.trim();
 $('chMailRow').onsubmit = async (e) => {
   e.preventDefault();
@@ -1492,10 +1495,12 @@ $('chMailRow').onsubmit = async (e) => {
   const err = await ensureChallenge(r, name);
   const out = err ? { error: err } : await post('/api/challenge', { op: 'invite', id: r.challengeId, email, code: playerCode() }).catch((x) => ({ error: x.message }));
   $('chSend').disabled = false; $('chSend').textContent = 'Send challenge';
-  msg.classList.toggle('ok', !!(out && out.sent));
+  clearTimeout(okTimer); msg.classList.remove('fade'); msg.classList.toggle('ok', !!(out && out.sent));
   if (out && out.sent) { // confirm with a green tick and close the email box
     msg.textContent = `Challenge sent to ${email}. ${r.draft ? 'Now answer it yourself.' : 'They appear on this chart when they answer.'}`;
     $('chEmail').value = ''; $('chMailRow').hidden = true;
+    clearTimeout(okTimer); // the confirmation fades out by itself
+    okTimer = setTimeout(() => { msg.classList.add('fade'); okTimer = setTimeout(() => { if (msg.classList.contains('ok')) msg.hidden = true; msg.classList.remove('ok', 'fade'); }, 600); }, 4500);
   } else msg.textContent = (out && out.error) || 'The email could not be sent. Copy a link instead.';
   msg.hidden = false;
 };
@@ -1504,7 +1509,7 @@ $('chCopyAlt').onclick = async () => {
   if (!r) return;
   if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
   const err = await ensureChallenge(r, name);
-  if (err) { $('chMsg').classList.remove('ok'); $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
+  if (err) { clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
   await copyLink('Link copied. Send it to a friend.');
   if ($('chMsg').textContent.startsWith('Copy the link')) $('chLinkRow').hidden = false;
 };

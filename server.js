@@ -60,17 +60,26 @@ async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extr
 }
 
 // The question as shown to people and models: optional context card, then the prompt.
-function fullQuestion(q) {
+// `heard` only matters for "ask" simulations: which people's replies to include ('all' or a list of ids).
+function fullQuestion(q, heard = 'all') {
   const c = q.context;
   if (!c) return q.text;
-  return [`${c.label}: ${c.title}`, c.body, c.exhibit, q.interactive && repoAsText(q.interactive), '', q.text]
+  return [`${c.label}: ${c.title}`, c.body, c.exhibit, q.interactive && repoAsText(q.interactive, heard), '', q.text]
     .filter((x) => x !== undefined && x !== null && x !== false).join('\n');
 }
 
 // ---- Interactive exhibits: a small repository the player marks, adds a line to, or reorders. ----
 // Models get the same repository as numbered text and must answer in the same one-line form that the
 // player's clicks are turned into, so the judge compares like with like.
-function repoAsText(x) {
+function repoAsText(x, heard = 'all') {
+  if (x.type === 'ask') {
+    const out = [`${x.scene}. People you could talk to (time for only ${x.budget} conversations):`];
+    x.options.forEach((o) => {
+      out.push(`${o.id}: ${o.who}, ${o.role}. Question: "${o.ask}"`);
+      if (heard === 'all' || heard.includes(o.id)) out.push(`   ${o.who} replies: "${o.reply}"`);
+    });
+    return out.join('\n');
+  }
   const out = [`Repository: ${x.repo}`];
   if (x.type === 'order') {
     out.push(`--- ${x.file} (current order, top to bottom) ---`);
@@ -100,6 +109,13 @@ function answerFormat(x) {
 // Turn the player's clicks into that same first line. Throws on anything that does not fit the exhibit.
 function describeAction(x, action) {
   const a = action && typeof action === 'object' ? action : {};
+  if (x.type === 'ask') {
+    const ids = x.options.map((o) => o.id);
+    const asked = [...new Set((Array.isArray(a.asked) ? a.asked : []).map(String))].filter((id) => ids.includes(id));
+    if (!asked.length) throw new Error('Talk to at least one person first');
+    if (asked.length > x.budget) throw new Error(`You only have time for ${x.budget} conversations`);
+    return `Asked: ${asked.join(', ')}`;
+  }
   if (x.type === 'mark') {
     const marks = (Array.isArray(a.marks) ? a.marks : []).slice(0, x.max).map((m) => {
       const f = x.files.find((file) => file.path === m.path);
@@ -124,7 +140,38 @@ function describeAction(x, action) {
   return `Order: ${order.join(', ')}`;
 }
 
+// A model plays an "ask" simulation in two calls: first it chooses who to talk to without seeing any
+// replies, then it gets only those replies and writes its plan, exactly like the player.
+async function askSimulation(model, question, extras) {
+  const x = question.interactive;
+  const attempt = async (messages, opts) => {
+    try { return await chat(model, messages, { ...opts, extra: extras[0] }); }
+    catch (err) { console.error(`retrying after: ${err.message}`); return chat(model, messages, { ...opts, extra: extras[1] }); }
+  };
+  const choice = await attempt([
+    { role: 'system', content: `You are choosing who to talk to. Reply with exactly one line and nothing else: Ask: <${x.budget} letters separated by commas>` },
+    { role: 'user', content: fullQuestion(question, []) },
+  ], { maxTokens: 400, temperature: 0.3 });
+  const ids = x.options.map((o) => o.id);
+  const line = (choice.match(/ask\s*:\s*([^\n]+)/i) || [, choice])[1];
+  const asked = [...new Set((line.toUpperCase().match(/\b[A-Z]\b/g) || []).filter((id) => ids.includes(id)))].slice(0, x.budget);
+  if (!asked.length) throw new Error(`${model} did not choose anyone to talk to`);
+  const plan = await attempt([
+    {
+      role: 'system',
+      content: 'Answer directly in plain prose, at most 150 words. Be specific and use what you were told. ' +
+        'No preamble, no markdown, no mention of being an AI.',
+    },
+    { role: 'user', content: `${fullQuestion(question, asked)}\n\nYou talked to ${asked.join(', ')} and their replies are shown above. You cannot talk to anyone else. Now write the plan.` },
+  ], {});
+  return `Asked: ${asked.join(', ')}\nPlan: ${plan.replace(/^\s*plan\s*:\s*/i, '')}`;
+}
+
 async function askContestant(model, question) {
+  const off0 = { reasoning: { enabled: false } };
+  if (question.interactive && question.interactive.type === 'ask') {
+    return askSimulation(model, question, REASONING ? [{}, off0] : [off0, {}]);
+  }
   const messages = [
     {
       role: 'system',
@@ -329,7 +376,9 @@ async function play(body, send) {
   let answer = typed;
   if (!skipped && question.interactive) {
     // The player's clicks become the first line; their written reason follows.
-    answer = `${describeAction(question.interactive, body.action)}\nWhy: ${typed || '(no reason given)'}`;
+    const sim = question.interactive.type === 'ask';
+    if (sim && !typed) throw new Error('Write your plan first');
+    answer = `${describeAction(question.interactive, body.action)}\n${sim ? 'Plan' : 'Why'}: ${typed || '(no reason given)'}`;
   }
   if (!skipped && !answer) throw new Error('Write an answer first');
 

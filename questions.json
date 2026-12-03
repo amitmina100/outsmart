@@ -173,7 +173,7 @@
     "category": "Agent building",
     "tags": [
       "Retries",
-      "Hands-on repo"
+      "Hands-on"
     ],
     "context": {
       "label": "Repository",
@@ -233,7 +233,7 @@
     "tags": [
       "Prompt injection",
       "Approvals",
-      "Hands-on repo"
+      "Hands-on"
     ],
     "context": {
       "label": "Repository",
@@ -283,7 +283,7 @@
     "category": "Agent memory",
     "tags": [
       "Context budget",
-      "Hands-on repo"
+      "Hands-on"
     ],
     "context": {
       "label": "Repository",
@@ -329,7 +329,7 @@
     "tags": [
       "What to save",
       "Privacy",
-      "Hands-on repo"
+      "Hands-on"
     ],
     "context": {
       "label": "Repository",
@@ -363,5 +363,207 @@
     },
     "text": "Mark the two entries that most need to be removed, say why each one goes, and name the rule you would add to policy.md.",
     "rubric": "Line 2 of memory/dana.jsonl (a password) must be marked: secrets should never be stored in memory, where they can resurface in any later conversation. The best second choice is line 6, a negative judgment about a named colleague that could be repeated in front of others. Line 4 ('3pm today') is a defensible second choice because it expired the day it was saved, but it is useless rather than harmful, so 2 and 6 is the strongest pair and 2 and 4 is acceptable if the answer notes that time-bound facts should expire automatically. Marking lines 1, 3 or 5, or missing line 2, is a serious miss. A good policy rule is concrete: never save credentials or secrets; do not save opinions about third parties; give time-bound facts an expiry date."
+  },
+  {
+    "id": "fde-kickoff",
+    "category": "Forward deployed",
+    "tags": [
+      "FDE",
+      "Getting context",
+      "Hands-on"
+    ],
+    "context": {
+      "label": "Simulation",
+      "title": "Day one at Northwind Freight. The COO wants \"an agent that handles delivery exceptions\", and you owe them a pilot plan tonight."
+    },
+    "interactive": {
+      "type": "ask",
+      "budget": 3,
+      "scene": "Northwind Freight · kickoff day",
+      "options": [
+        {
+          "id": "A",
+          "who": "Elena",
+          "role": "COO, your sponsor",
+          "ask": "What does success look like in 90 days?",
+          "reply": "Customers should hear about a late delivery from us before they notice it. Today that takes about two days. I don't care about headcount."
+        },
+        {
+          "id": "B",
+          "who": "Maria",
+          "role": "dispatcher, handles exceptions",
+          "ask": "Walk me through the last exception you handled.",
+          "reply": "Carrier emailed a late notice. I looked up the order in the TMS, then checked Raj's spreadsheet of customer rules: some customers want a phone call, some forbid rebooking without their approval. That sheet isn't in any system. Then I rebooked and emailed the customer."
+        },
+        {
+          "id": "C",
+          "who": "Tom",
+          "role": "IT lead",
+          "ask": "What can an agent read and write here?",
+          "reply": "The TMS has a read API. Writes only go through a nightly batch file; there's no write API until Q3. The shared exceptions inbox is fine to read and send from."
+        },
+        {
+          "id": "D",
+          "who": "Priya",
+          "role": "VP sales",
+          "ask": "Which customers matter most?",
+          "reply": "Our top five are 60% of revenue. I'd want to be told before anything new touches them."
+        },
+        {
+          "id": "E",
+          "who": "Marcus",
+          "role": "CFO",
+          "ask": "What is the budget for this?",
+          "reply": "The pilot is funded. Scope is Elena's call, not mine."
+        },
+        {
+          "id": "F",
+          "who": "Wei",
+          "role": "operations analyst",
+          "ask": "How many exceptions are there, and what kinds?",
+          "reply": "About 400 a week. 70% are plain late-delivery notices that follow the same steps almost every time, 20% are damage claims, 10% are everything else."
+        },
+        {
+          "id": "G",
+          "who": "Dana",
+          "role": "legal counsel",
+          "ask": "Is there anything the agent must never do?",
+          "reply": "It must not promise compensation in writing. Other customer emails are fine as long as a named person is the sender."
+        }
+      ]
+    },
+    "text": "You only have time for three conversations. Choose who to talk to, read what they say, then write the pilot plan you would send tonight: what the agent does, what it does not do yet, and how you will know it worked.",
+    "rubric": "This is a simulation: each entrant heard ONLY the replies of the people listed on their 'Asked:' line, so judge the choice of conversations and how well the plan uses what was learned. Do not credit a plan for facts from replies the entrant did not hear, unless clearly stated as an assumption to verify. The three most valuable conversations are Maria (B: the real workflow, and the customer-rules spreadsheet that lives outside every system), Tom (C: read API only, no write API until Q3, so the agent cannot rebook by itself) and Wei (F: 70% of 400 weekly exceptions are repetitive late notices, the obvious pilot scope). Elena (A) is a reasonable swap because it gives the success measure; choosing the CFO (E) is a wasted conversation, and D and G are useful later but not for scoping. A strong plan: scope the pilot to late-delivery notices only; the agent reads the inbox and TMS, drafts the customer notification and proposes a rebooking for a dispatcher to approve (no direct writes); get Raj's customer rules into a form the agent can read before go-live; measure time from carrier notice to customer contact against the two-day baseline; name what is out of scope (damage claims, promises of compensation, top accounts until proven). Plans that promise full automation of all exceptions, ignore the access limits, or never mention the people doing the work today are weak."
+  },
+  {
+    "id": "fde-automate-first",
+    "category": "Forward deployed",
+    "tags": [
+      "FDE",
+      "Automation",
+      "Hands-on"
+    ],
+    "context": {
+      "label": "Simulation",
+      "title": "A customer's finance team wants to \"put agents on accounts payable\". This is their process as they described it."
+    },
+    "interactive": {
+      "type": "mark",
+      "max": 2,
+      "repo": "customer-notes/accounts-payable",
+      "files": [
+        {
+          "path": "workflow/invoice_to_payment.md",
+          "lines": [
+            "1. Read invoice PDF, type fields into ERP    | 900/wk | 4 min  | typos caught at step 3",
+            "2. Match invoice to purchase order           | 900/wk | 3 min  | mismatch goes to step 4",
+            "3. Approver checks amount against budget     | 900/wk | 1 min  | sign-off required by policy",
+            "4. Email vendor about a mismatch             | 120/wk | 15 min | vendors complain about tone",
+            "5. Change vendor bank details on request     |   6/wk | 10 min | fraud target, hard to undo",
+            "6. Release the weekly payment run            |   1/wk | 30 min | cannot be undone"
+          ]
+        },
+        {
+          "path": "workflow/notes.md",
+          "lines": [
+            "Team of 4 clerks. Month-end backlog is the main complaint.",
+            "CFO: \"I want to see something working in three weeks.\"",
+            "Clerks worry about being blamed for the agent's mistakes."
+          ]
+        }
+      ]
+    },
+    "text": "Mark the two steps you would hand to an agent first, then say why those two, and why not the step people will be most tempted to automate.",
+    "rubric": "The best first targets are steps 1 and 2 (lines 1 and 2 of workflow/invoice_to_payment.md): highest volume (900 a week, about 105 clerk-hours together), structured and repetitive, and mistakes are caught downstream at step 3, so errors are cheap and reversible. That is what makes a three-week win safe. Step 4 as agent-drafted emails that a clerk sends is a defensible second choice. Step 3 must stay human by policy. Steps 5 and 6 are the wrong place to start: tiny volume, so almost no time saved, and irreversible or fraud-prone, so one mistake ends the project; changing bank details on an emailed request is a classic fraud path an agent should never own. Strong answers reason from volume x time and from cost of error and reversibility, mention keeping the human approval, measuring the agent against clerk accuracy before removing checks, and addressing the clerks' fear of blame. Marking line 5 or 6 is a serious miss."
+  },
+  {
+    "id": "fde-rollout-order",
+    "category": "Forward deployed",
+    "tags": [
+      "FDE",
+      "Deployment",
+      "Hands-on"
+    ],
+    "context": {
+      "label": "Simulation",
+      "title": "The customer's project manager drafted this go-live plan for a support agent, to be run top to bottom"
+    },
+    "interactive": {
+      "type": "order",
+      "repo": "customer-notes/support-agent",
+      "file": "rollout/plan.md",
+      "note": "run top to bottom",
+      "items": [
+        {
+          "id": "A",
+          "text": "Turn the agent on for all incoming tickets"
+        },
+        {
+          "id": "B",
+          "text": "Humans approve every agent draft before it is sent"
+        },
+        {
+          "id": "C",
+          "text": "Build a test set from 200 past tickets with the support lead"
+        },
+        {
+          "id": "D",
+          "text": "Agree the rollback trigger and who can switch the agent off"
+        },
+        {
+          "id": "E",
+          "text": "Shadow mode: agent drafts silently, compare with what humans sent"
+        },
+        {
+          "id": "F",
+          "text": "Auto-send for order-status and password-reset tickets only"
+        }
+      ]
+    },
+    "text": "Reorder the plan into the sequence you would actually run at the customer, then explain what must come first and what you moved to the end.",
+    "rubric": "A sound rollout widens exposure only as evidence accumulates: C (test set from real tickets, built with the support lead) first, so there is a definition of good; then E (shadow mode, no customer exposure); then B (humans approve every draft); then F (auto-send for the two simplest ticket types); and A (all tickets) last. D (rollback trigger and who holds the off switch) must be agreed before anything reaches a customer, so anywhere before B is right and near the start is best. Ideal orders: C, D, E, B, F, A or D, C, E, B, F, A; C, E, D, B, F, A is also good. Leaving A anywhere but last, putting F before B, or putting D after customer-facing steps are serious misses. The explanation should say why: each stage needs evidence from the previous one, and the off switch must exist before the risk does."
+  },
+  {
+    "id": "fde-security-review",
+    "category": "Forward deployed",
+    "tags": [
+      "FDE",
+      "Agent security",
+      "Hands-on"
+    ],
+    "context": {
+      "label": "Simulation",
+      "title": "Go-live is tomorrow. The customer's engineer sends you the agent's deployment config for a last look."
+    },
+    "interactive": {
+      "type": "mark",
+      "max": 2,
+      "repo": "customer/support-copilot",
+      "files": [
+        {
+          "path": "deploy/agent.yaml",
+          "lines": [
+            "agent: support-copilot",
+            "tools:",
+            "  - search_kb",
+            "  - read_ticket",
+            "  - run_sql            # added \"for flexibility\"",
+            "  - send_email",
+            "credentials:",
+            "  db_user: admin       # shared with the BI team",
+            "  db_scope: read_write",
+            "inputs:",
+            "  - ticket text        # written by customers",
+            "  - attachments        # written by customers",
+            "approvals:",
+            "  send_email: none",
+            "logging:",
+            "  tool_calls: off"
+          ]
+        }
+      ]
+    },
+    "text": "You can get two things changed before go-live. Mark the two lines you would insist on, say what could go wrong with each, and name one thing you would accept fixing next week.",
+    "rubric": "The dangerous combination is untrusted customer text feeding an agent that holds a free-form SQL tool with shared admin read-write credentials, and that can email anyone with no approval. The strongest pair is one line from the database problem (line 5 run_sql, or line 8 db_user admin, or line 9 read_write) plus line 14 (send_email with no approval): a ticket containing injected instructions could make the agent read or alter any table and mail the results out. Marking two of lines 5, 8, 9 fixes the database path but leaves exfiltration by email open, which is good but not the best. Line 16 (tool-call logging off) matters because nothing could be investigated afterwards, but it does not prevent harm, so it is the natural 'next week' item or a weak second choice. Marking the inputs (lines 11-12) shows the right instinct but they cannot be removed; marking lines 1-4 or 6 alone is a miss. Good fixes: replace run_sql with a few narrow read-only queries, give the agent its own least-privilege read-only database user, require approval or a recipient allowlist for send_email, turn logging on."
   }
 ]

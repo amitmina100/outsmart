@@ -115,6 +115,21 @@
   .ord .moves button { width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent; font-size: 10px; line-height: 1; color: var(--text-2); }
   .ord .moves button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   .ord .moves button:disabled { opacity: 0.3; cursor: default; }
+  .people { list-style: none; margin: 0; padding: 0; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; font-size: 13.5px; line-height: 1.45; }
+  .people li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .people li:last-child { border-bottom: 0; }
+  .people .who { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .people .id { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--hover); border: 1px solid var(--border); font: 500 11px 'Geist Mono', ui-monospace, monospace; }
+  .people .role { color: var(--text-3); font-size: 12.5px; }
+  .people .tag { margin-left: auto; font-size: 11px; color: var(--text-3); }
+  .people .q { color: var(--text-2); margin-top: 2px; }
+  .people .reply { margin-top: 7px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--you) 9%, transparent); border-left: 3px solid var(--you); color: var(--text); }
+  .people li.missed { opacity: 0.62; }
+  .people li.missed .reply { background: var(--hover); border-left-color: var(--border-strong); }
+  .people li.asked .tag { color: var(--you); }
+  .ask-btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; font-size: 13px; }
+  .ask-btn:hover:not(:disabled) { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
+  .ask-btn:disabled { opacity: 0.35; cursor: default; }
   .topics { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
   .topics-top { display: none; padding: 0; margin-bottom: 16px; }
   .side-label.row { display: flex; align-items: baseline; gap: 6px; }
@@ -456,9 +471,10 @@ function drawHistory() {
 /* ---------- interactive exhibit ---------- */
 let exhibit = null; // { x: the question's interactive spec, action: what the player did, locked: read-only }
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const newAction = (x) => x.type === 'mark' ? { marks: [] } : x.type === 'insert' ? { after: null, text: '' } : { order: x.items.map((i) => i.id) };
+const newAction = (x) => x.type === 'ask' ? { asked: [] } : x.type === 'mark' ? { marks: [] } : x.type === 'insert' ? { after: null, text: '' } : { order: x.items.map((i) => i.id) };
 function actionReady() {
   const { x, action: a } = exhibit;
+  if (x.type === 'ask') return a.asked.length > 0 && !!$('answer').value.trim(); // a plan is required
   if (x.type === 'mark') return a.marks.length > 0;
   if (x.type === 'insert') return a.after !== null && !!a.text.trim();
   return a.order.join() !== x.items.map((i) => i.id).join(); // something has been moved
@@ -466,11 +482,13 @@ function actionReady() {
 // The same first line the server builds from the action (and that the models are asked to write).
 function describeAction() {
   const { x, action: a } = exhibit;
+  if (x.type === 'ask') return 'Asked: ' + a.asked.join(', ');
   if (x.type === 'mark') return 'Line(s): ' + a.marks.map((m) => m.path + ':' + m.line).join(', ');
   if (x.type === 'insert') return 'Insert in ' + x.target + ' after line ' + a.after + ': `' + a.text.trim() + '`';
   return 'Order: ' + a.order.join(', ');
 }
 const FILE_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5.2h3.4"/></svg>';
+const PEOPLE_ICON = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.4" r="2.4"/><path d="M1.8 13.2c.4-2.4 2-3.7 4.2-3.7s3.8 1.3 4.2 3.7M10.6 3.2a2.3 2.3 0 0 1 0 4.4M12.2 9.8c1.2.5 1.9 1.6 2.1 3.4"/></svg>';
 const REPO_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13V3a1.2 1.2 0 0 1 1.2-1.2h7.8v9.4H4.9a1.4 1.4 0 0 0 0 2.8h7.6v-2.8"/></svg>';
 function fileHead(path, tag) {
   const head = h('div', 'file-head'); head.innerHTML = FILE_ICON;
@@ -493,6 +511,33 @@ function drawRepo(focusInput) {
   box.classList.toggle('locked', locked);
   const redraw = (focus) => { drawRepo(focus); updateCount(); };
 
+  if (x.type === 'ask') {
+    const left = x.budget - a.asked.length;
+    const bar = h('div', 'repo-bar');
+    const name = h('div', 'repo-name'); name.innerHTML = PEOPLE_ICON; name.append(h('span', '', x.scene));
+    bar.append(name, h('div', 'repo-task', locked ? '' : left ? `${left} of ${x.budget} conversations left` : 'No conversations left · write your plan below'));
+    box.append(bar);
+    const list = h('ul', 'people');
+    x.options.forEach((o) => {
+      const asked = a.asked.includes(o.id);
+      const li = h('li', asked ? 'asked' : locked ? 'missed' : '');
+      const who = h('div', 'who'); who.append(h('span', 'id', o.id), h('b', '', o.who), h('span', 'role', o.role));
+      if (locked) who.append(h('span', 'tag', asked ? 'you asked' : 'not asked'));
+      const main = h('div'); main.append(who, h('div', 'q', '“' + o.ask + '”'));
+      if (asked || locked) main.append(h('div', 'reply', o.reply));
+      li.append(main);
+      if (!locked && !asked) {
+        const btn = h('button', 'ask-btn', 'Ask'); btn.type = 'button'; btn.disabled = !left;
+        btn.setAttribute('aria-label', `Ask ${o.who}: ${o.ask}`);
+        btn.onclick = () => { a.asked.push(o.id); redraw(); };
+        li.append(btn);
+      }
+      list.append(li);
+    });
+    box.append(list);
+    return;
+  }
+
   const bar = h('div', 'repo-bar');
   const name = h('div', 'repo-name'); name.innerHTML = REPO_ICON; name.append(h('span', '', x.repo));
   let task;
@@ -504,7 +549,7 @@ function drawRepo(focusInput) {
   box.append(bar);
 
   if (x.type === 'order') {
-    const file = h('div', 'file'); file.append(fileHead(x.file, 'filled top to bottom'));
+    const file = h('div', 'file'); file.append(fileHead(x.file, x.note || 'filled top to bottom'));
     const list = h('ol', 'ord');
     const move = (id, to) => { const o = a.order; o.splice(o.indexOf(id), 1); o.splice(to, 0, id); redraw(); };
     a.order.forEach((id, i) => {
@@ -829,9 +874,12 @@ async function loadQuestion() {
   });
   $('answer').value = ''; updateCount();
   $('answer').required = !exhibit;
-  $('answer').placeholder = exhibit ? 'Say why, in a sentence or two. Type, or press Speak…' : 'Type your answer, or press Speak…';
-  $('hint').textContent = (exhibit
-    ? 'Make your move in the repository above, then say why below. Two AI models get the same repository and task, '
+  const sim = exhibit && exhibit.x.type === 'ask';
+  $('answer').placeholder = sim ? 'Write your plan here. Type, or press Speak…' : exhibit ? 'Say why, in a sentence or two. Type, or press Speak…' : 'Type your answer, or press Speak…';
+  $('hint').textContent = (sim
+    ? 'Choose who to talk to, then write your plan below. Two AI models play the same simulation: they also pick who to ask and only hear those replies, '
+    : exhibit
+    ? 'Make your move in the exhibit above, then say why below. Two AI models get the same exhibit and task, '
     : 'Answer below in a few sentences. Two AI models get the same prompt, ') +
     'and a judge scores all the answers without knowing who wrote what. Not sure? Press “I don\'t know” to see how the models answer.';
   stopVoice();
@@ -940,7 +988,7 @@ async function play(answer) {
   const action = exhibit && !skip ? exhibit.action : null;
   if (exhibit) { exhibit.locked = true; drawRepo(); }
   pendingAction = action;
-  if (!skip) setBody(makePanel('you', 'You', true), action ? describeAction() + '\nWhy: ' + (answer || '(no reason given)') : answer);
+  if (!skip) setBody(makePanel('you', 'You', true), action ? describeAction() + (exhibit.x.type === 'ask' ? '\nPlan: ' : '\nWhy: ') + (answer || '(no reason given)') : answer);
   for (let i = 0; i < lineup.perRound; i++) setBody(makePanel(letter(i), 'Assistant ' + letter(i)), 'Thinking…', 'thinking');
   mode('wait');
   try {

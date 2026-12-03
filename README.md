@@ -27,7 +27,8 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 
 ## How it works
 
-- `questions.json` holds the question bank: scenario questions about agent memory and agent building.
+- `questions.json` holds the question bank: scenario questions about agent memory, agent building
+  and forward-deployed work (scoping, automating, rolling out and securing agents at a customer).
   Each has a `context` with an `exhibit` (a trace, memory store, tool list or diagram, as plain text so
   people and models see exactly the same thing), a pointed question about it, and a `rubric` that only
   the judge sees. Edit this file to add or swap questions.
@@ -37,6 +38,10 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
   one line of text (`Line(s): agent/loop.py:10`, `Insert in … after line 7: …`, `Order: E, C, …`),
   the models see the repository as numbered text and must answer in that same form, and the judge
   compares them. The player's written reason is optional but scored.
+- `type: "ask"` is an interview simulation (used by the forward-deployed questions): the player may
+  talk to `budget` of the listed people and sees only those replies before writing a plan. Models
+  play it the same way in two calls: first they choose who to ask without seeing any reply, then
+  they get only those replies and write their plan. The judge sees who each entrant asked.
 - `POST /api/play` asks the contestants in parallel, then shuffles all answers, labels them A/B/C
   and sends them to the judge, which returns a 0-100 score and a one-line note per answer.
   The judge never learns which answer is the human's.

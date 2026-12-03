@@ -31,6 +31,12 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
   Each has a `context` with an `exhibit` (a trace, memory store, tool list or diagram, as plain text so
   people and models see exactly the same thing), a pointed question about it, and a `rubric` that only
   the judge sees. Edit this file to add or swap questions.
+- Some questions carry an `interactive` exhibit instead: a small repository the player acts on.
+  `type: "mark"` (click up to `max` lines across `files`), `type: "insert"` (add one line of code to
+  the `target` file) or `type: "order"` (drag `items` into a new order). The clicks are turned into
+  one line of text (`Line(s): agent/loop.py:10`, `Insert in … after line 7: …`, `Order: E, C, …`),
+  the models see the repository as numbered text and must answer in that same form, and the judge
+  compares them. The player's written reason is optional but scored.
 - `POST /api/play` asks the contestants in parallel, then shuffles all answers, labels them A/B/C
   and sends them to the judge, which returns a 0-100 score and a one-line note per answer.
   The judge never learns which answer is the human's.

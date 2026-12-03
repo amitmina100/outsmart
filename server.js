@@ -63,7 +63,65 @@ async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extr
 function fullQuestion(q) {
   const c = q.context;
   if (!c) return q.text;
-  return [`${c.label}: ${c.title}`, c.body, c.exhibit, '', q.text].filter((x) => x !== undefined && x !== null).join('\n');
+  return [`${c.label}: ${c.title}`, c.body, c.exhibit, q.interactive && repoAsText(q.interactive), '', q.text]
+    .filter((x) => x !== undefined && x !== null && x !== false).join('\n');
+}
+
+// ---- Interactive exhibits: a small repository the player marks, adds a line to, or reorders. ----
+// Models get the same repository as numbered text and must answer in the same one-line form that the
+// player's clicks are turned into, so the judge compares like with like.
+function repoAsText(x) {
+  const out = [`Repository: ${x.repo}`];
+  if (x.type === 'order') {
+    out.push(`--- ${x.file} (current order, top to bottom) ---`);
+    x.items.forEach((it) => out.push(`${it.id}: ${it.text}`));
+  } else {
+    x.files.forEach((f) => {
+      out.push(`--- ${f.path} ---`);
+      f.lines.forEach((line, i) => out.push(`${String(i + 1).padStart(2)} | ${line}`));
+    });
+  }
+  return out.join('\n');
+}
+
+function answerFormat(x) {
+  if (x.type === 'mark') {
+    return `Start your answer with one line in exactly this form (at most ${x.max} line${x.max > 1 ? 's' : ''}): ` +
+      'Line(s): <file path>:<line number>, <file path>:<line number>';
+  }
+  if (x.type === 'insert') {
+    return 'Start your answer with one line in exactly this form (use 0 to insert before the first line): ' +
+      `Insert in ${x.target} after line <number>: \`<your one line of code>\``;
+  }
+  return 'Start your answer with one line in exactly this form, listing every letter once, first to last: ' +
+    'Order: <letters separated by commas>';
+}
+
+// Turn the player's clicks into that same first line. Throws on anything that does not fit the exhibit.
+function describeAction(x, action) {
+  const a = action && typeof action === 'object' ? action : {};
+  if (x.type === 'mark') {
+    const marks = (Array.isArray(a.marks) ? a.marks : []).slice(0, x.max).map((m) => {
+      const f = x.files.find((file) => file.path === m.path);
+      const line = Number(m.line);
+      if (!f || !Number.isInteger(line) || line < 1 || line > f.lines.length) throw new Error('That line is not in the repository');
+      return `${f.path}:${line}`;
+    });
+    if (!marks.length) throw new Error('Mark at least one line first');
+    return `Line(s): ${[...new Set(marks)].join(', ')}`;
+  }
+  if (x.type === 'insert') {
+    const f = x.files.find((file) => file.path === x.target);
+    const after = Number(a.after);
+    const text = String(a.text || '').replace(/[\r\n`]+/g, ' ').trim().slice(0, 200);
+    if (!Number.isInteger(after) || after < 0 || after > f.lines.length) throw new Error('Choose where the line goes first');
+    if (!text) throw new Error('Write the line to add first');
+    return `Insert in ${x.target} after line ${after}: \`${text}\``;
+  }
+  const order = Array.isArray(a.order) ? a.order.map(String) : [];
+  const ids = x.items.map((it) => it.id);
+  if (order.length !== ids.length || ids.some((id) => !order.includes(id))) throw new Error('The order is incomplete');
+  return `Order: ${order.join(', ')}`;
 }
 
 async function askContestant(model, question) {
@@ -72,7 +130,8 @@ async function askContestant(model, question) {
       role: 'system',
       content:
         'Answer directly in plain prose, at most 150 words, and respect any shorter word limit in the ' +
-        'question. Take a clear position and be specific. No preamble, no markdown, no mention of being an AI.',
+        'question. Take a clear position and be specific. No preamble, no markdown, no mention of being an AI.' +
+        (question.interactive ? `\n${answerFormat(question.interactive)}\nThen a line starting "Why:" with your reasoning.` : ''),
     },
     { role: 'user', content: fullQuestion(question) },
   ];
@@ -266,11 +325,19 @@ async function play(body, send) {
   const question = QUESTIONS.find((q) => q.id === body.questionId);
   if (!question) throw new Error('Unknown question');
   const skipped = body.skip === true; // "I don't know": no human answer, just show how the models did
-  const answer = skipped ? '' : String(body.answer || '').trim().slice(0, MAX_ANSWER_CHARS);
+  const typed = skipped ? '' : String(body.answer || '').trim().slice(0, MAX_ANSWER_CHARS); // what the player wrote
+  let answer = typed;
+  if (!skipped && question.interactive) {
+    // The player's clicks become the first line; their written reason follows.
+    answer = `${describeAction(question.interactive, body.action)}\nWhy: ${typed || '(no reason given)'}`;
+  }
   if (!skipped && !answer) throw new Error('Write an answer first');
 
   const entries = skipped ? [] : [{ kind: 'human', name: 'You', answer }];
-  const integrityP = skipped ? null : integrityCheck(question, answer, body.telemetry); // runs alongside the models
+  // The authenticity check looks only at what the player typed, and is skipped when that is very short.
+  const integrityP = skipped ? null
+    : typed.length >= 40 ? integrityCheck(question, typed, body.telemetry) // runs alongside the models
+    : Promise.resolve({ flagged: false, reasons: [], aiLikelihood: null });
 
   // Draw this round's models at random. They appear to the player as "Assistant A/B" until scored.
   // If a model fails, its slot takes the next one from the shuffled pool (up to 3 tries per slot).
@@ -344,7 +411,7 @@ const server = http.createServer(async (req, res) => {
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      id: q.id, text: q.text, category: q.category, context: q.context || null, demo: DEMO,
+      id: q.id, text: q.text, category: q.category, context: q.context || null, interactive: q.interactive || null, demo: DEMO,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
@@ -376,4 +443,4 @@ if (require.main === module) server.listen(PORT, () => {
   console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}  |  Judge: ${JUDGE}`);
 });
 
-module.exports = { readVerdict, typingSignals, modelSize, POOL };
+module.exports = { readVerdict, typingSignals, modelSize, POOL, describeAction, repoAsText, answerFormat, QUESTIONS };

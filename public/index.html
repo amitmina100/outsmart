@@ -132,6 +132,8 @@
   .ask-btn:disabled { opacity: 0.35; cursor: default; }
   .topics { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
   .topics-top { display: none; padding: 0; margin-bottom: 16px; }
+  .save-note { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 2px 8px 0 33px; font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+  .save-note:hover { color: var(--text-2); }
   .side-label.row { display: flex; align-items: baseline; gap: 6px; }
   .side-label.row i { font-style: normal; text-transform: none; letter-spacing: 0; }
   .side-label.row button { margin-left: auto; background: none; border: 0; padding: 0; font-size: 11px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-transform: none; letter-spacing: 0; }
@@ -322,6 +324,7 @@
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 13.5V9M6.2 13.5V5M9.8 13.5V7.5M13.5 13.5V2.5"/></svg>
       Your profile
     </button>
+    <button type="button" class="save-note" id="saveNote" title="Open your profile">History is saved in this browser only</button>
     <div class="side-label row">Topics <i id="topicsNote"></i><button type="button" id="topicsClear" hidden>All topics</button></div>
     <div class="topics" id="topics" role="group" aria-label="Choose topics"></div>
     <p class="topics-help" id="topicsHelp"></p>
@@ -857,6 +860,7 @@ const post = async (url, body) => (await fetch(url, { method: 'POST', headers: {
 function drawCode() {
   $('codeCard').hidden = !canSync;
   $('codeVal').textContent = playerCode() || '…';
+  $('saveNote').textContent = canSync ? 'Saved to your profile' + (playerCode() ? ' · code ' + playerCode() : '') : 'History is saved in this browser only';
 }
 // Upload rounds this browser has not sent yet and fetch the ones it is missing. `useCode` joins an existing profile.
 async function syncNow(useCode) {
@@ -886,6 +890,7 @@ async function syncNow(useCode) {
   })().catch((err) => ({ error: err.message })).finally(() => { syncing = null; });
   return syncing;
 }
+$('saveNote').onclick = () => drawProfile();
 $('codeCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(playerCode()); $('codeCopy').textContent = 'Copied'; setTimeout(() => { $('codeCopy').textContent = 'Copy code'; }, 1500); } catch {}
 };

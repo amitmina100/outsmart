@@ -767,17 +767,11 @@ async function handler(req, res) {
     return res.end();
   }
 
-  if (req.method === 'GET' && url.pathname === '/logo-email.png') {
-    res.writeHead(200, { 'Content-Type': 'image/png' });
-    return fs.createReadStream(path.join(__dirname, 'public', 'logo-email.png')).pipe(res);
-  }
-  if (req.method === 'GET' && url.pathname === '/favicon.svg') {
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-    return fs.createReadStream(path.join(__dirname, 'public', 'favicon.svg')).pipe(res);
-  }
-  if (req.method === 'GET' && url.pathname === '/privacy.html') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return fs.createReadStream(path.join(__dirname, 'public', 'privacy.html')).pipe(res);
+  // Vercel serves public/ itself; this covers running locally.
+  const STATIC = { '/privacy.html': 'text/html; charset=utf-8', '/favicon.svg': 'image/svg+xml', '/logo-email.png': 'image/png', '/og.png': 'image/png' };
+  if (req.method === 'GET' && STATIC[url.pathname]) {
+    res.writeHead(200, { 'Content-Type': STATIC[url.pathname] });
+    return fs.createReadStream(path.join(__dirname, 'public', url.pathname.slice(1))).pipe(res);
   }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

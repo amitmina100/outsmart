@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unturing — are you smarter than the machine?</title>
+<meta name="description" content="Answer one real question about building AI agents. Small AI models answer it too, and a judge scores everyone blind.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Unturing">
+<meta property="og:title" content="Unturing: are you smarter than the machine?">
+<meta property="og:description" content="Answer one real question about building AI agents. Small AI models answer it too, and a judge scores everyone blind.">
+<meta property="og:image" content="https://www.unturing.ai/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,6 +339,11 @@
   .ch-msg.ok::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--add) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9.4l2.7 2.6L13 6.6'/%3E%3C/svg%3E") center / 18px no-repeat; }
   .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }
   #chEmail { width: 240px; }
+  #chPhone { width: 270px; }
+  .wa-btn { display: inline-flex; align-items: center; gap: 6px; color: #128c4a; border-color: color-mix(in srgb, #128c4a 45%, var(--border-strong)); }
+  .ask-btn.wa-btn:hover:not(:disabled), .wa-btn[aria-expanded="true"] { background: color-mix(in srgb, #25d366 16%, transparent); border-color: #128c4a; color: #128c4a; }
+  @media (prefers-color-scheme: dark) { .wa-btn, .ask-btn.wa-btn:hover:not(:disabled), .wa-btn[aria-expanded="true"] { color: #4ade80; } }
+  .wa-go, .wa-go:hover { background: #128c4a; color: #fff; }
   .ch-row .send { height: 30px; }
   #chMailName[hidden] { display: none; }
   .ch-row input, .ch-join input { height: 30px; width: 180px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
@@ -511,18 +525,21 @@
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.3 0l2-2a3 3 0 0 0-4.3-4.3l-.7.7M9.2 6.8a3 3 0 0 0-4.3 0l-2 2a3 3 0 0 0 4.3 4.3l.7-.7"/></svg>
             Challenge a friend
           </button>
-          <div class="ch-row" id="chRow" hidden>
-            <label for="chName">Your name, shown to friends</label>
-            <input id="chName" maxlength="24" placeholder="Your name" autocomplete="nickname">
-            <button type="button" class="ask-btn" id="chCreate">Create link</button>
-          </div>
           <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
           <form class="ch-row" id="chMailRow" hidden>
             <input id="chMailName" maxlength="24" placeholder="Your name" autocomplete="nickname" aria-label="Your name, shown to your friend">
-            <input id="chEmail" type="email" maxlength="254" placeholder="Friend's email" autocomplete="off" aria-label="Friend's email" required>
+            <input id="chEmail" type="email" maxlength="254" placeholder="Friend's email" autocomplete="off" aria-label="Friend's email">
             <button type="submit" class="send" id="chSend">Send challenge</button>
+            <button type="button" class="ask-btn wa-btn" id="chWa" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.6 13.800L3 21l4.400-1.300A9 9 0 1 0 12 3Z"/><path d="M9 8.600c-.300 3.300 3.100 6.700 6.400 6.400"/></svg>
+              WhatsApp
+            </button>
             <button type="button" class="link-btn" id="chCopyAlt">or copy a link</button>
           </form>
+          <div class="ch-row" id="chWaRow" hidden>
+            <input id="chPhone" type="tel" inputmode="tel" maxlength="24" placeholder="Mobile with country code (optional)" autocomplete="off" aria-label="Friend's mobile number with country code, optional">
+            <button type="button" class="send wa-go" id="chWaGo">Open WhatsApp</button>
+          </div>
           <p class="ch-msg" id="chMsg" hidden></p>
         </div>
 
@@ -1453,16 +1470,16 @@ const myName = () => savedName() || ((signedIn() || {}).name || '').split(' ')[0
 function drawChallengeControls(r) {
   const can = canSync && r && (r.draft ? !challenge : (r.challengeId || r.results.some((x) => x.kind === 'model')));
   const mine = can && (!r.challengeId || r.chOwner); // not a friend's challenge this player joined
-  $('challengeBtn').hidden = !(mine && (canEmail || !r.challengeId));
-  $('chRow').hidden = true; $('chMsg').hidden = true; clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMailRow').hidden = true; $('chEmail').value = '';
-  $('chLinkRow').hidden = !(can && r.challengeId && !(canEmail && mine));
+  $('challengeBtn').hidden = !mine;
+  $('chMsg').hidden = true; $('chWaRow').hidden = true; $('chWa').setAttribute('aria-expanded', 'false'); clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMailRow').hidden = true; $('chEmail').value = '';
+  $('chLinkRow').hidden = !(can && r.challengeId && !mine);
   if (can && r.challengeId) $('chLink').textContent = challengeUrl(r.challengeId);
 }
 $('challengeBtn').onclick = () => {
-  if (canEmail) {
-    $('chMailRow').hidden = false; $('chMailName').hidden = !!myName(); $('chMsg').hidden = true;
-    ($('chMailName').hidden ? $('chEmail') : $('chMailName')).focus();
-  } else { $('chRow').hidden = false; $('chName').value = $('chName').value || savedName(); $('chName').focus(); }
+  $('chMailRow').hidden = false; $('chMailName').hidden = !!myName(); $('chMsg').hidden = true;
+  $('chEmail').hidden = $('chSend').hidden = !canEmail; // without a mail service: WhatsApp or a link
+  const first = !$('chMailName').hidden ? $('chMailName') : canEmail ? $('chEmail') : $('chWa');
+  first.focus();
 };
 // Creates the challenge for a round if it has none yet. Returns an error message, or '' when the round has a challenge.
 async function ensureChallenge(r, name) {
@@ -1478,16 +1495,6 @@ async function ensureChallenge(r, name) {
   $('chLink').textContent = challengeUrl(view.id); drawHistory();
   return '';
 }
-$('chCreate').onclick = async () => {
-  const r = target(); const name = $('chName').value.trim();
-  if (!r || !name) { $('chName').focus(); return; }
-  $('chCreate').disabled = true;
-  const err = await ensureChallenge(r, name);
-  $('chCreate').disabled = false;
-  if (err) { clearTimeout(okTimer); $('chMsg').classList.remove('ok', 'fade'); $('chMsg').textContent = err; $('chMsg').hidden = false; return; }
-  drawChallengeControls(r);
-  copyLink('Link copied. Send it to a friend; when they answer, they appear on this chart.');
-};
 async function copyLink(done) {
   const msg = $('chMsg'); clearTimeout(okTimer); msg.classList.remove('ok', 'fade');
   try { await navigator.clipboard.writeText($('chLink').textContent); msg.textContent = done || 'Link copied.'; }
@@ -1500,7 +1507,7 @@ const mailName = () => myName() || $('chMailName').value.trim();
 $('chMailRow').onsubmit = async (e) => {
   e.preventDefault();
   const r = target(), email = $('chEmail').value.trim(), msg = $('chMsg'), name = mailName();
-  if (!r || !email) return;
+  if (!r || !email) { $('chEmail').focus(); return; }
   if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
   $('chSend').disabled = true; $('chSend').textContent = 'Sending…';
   const err = await ensureChallenge(r, name);
@@ -1515,6 +1522,34 @@ $('chMailRow').onsubmit = async (e) => {
   } else msg.textContent = (out && out.error) || 'The email could not be sent. Copy a link instead.';
   msg.hidden = false;
 };
+// WhatsApp: opens the player's own WhatsApp with the invitation typed out. A number opens that chat; none lets them pick a contact.
+$('chWa').onclick = () => {
+  const open = $('chWaRow').hidden;
+  $('chWaRow').hidden = !open; $('chWa').setAttribute('aria-expanded', String(open));
+  if (open) $('chPhone').focus();
+};
+function waNumber(raw) { // '' when left empty, digits when usable, null when the country code seems to be missing
+  const t = raw.trim(); if (!t) return '';
+  const digits = t.replace(/\D/g, '').replace(/^00/, '');
+  if (digits.length > 15 || digits.length < 8) return null;
+  return t.startsWith('+') || t.startsWith('00') || digits.length >= 11 ? digits : null;
+}
+$('chWaGo').onclick = async () => {
+  const r = target(), name = mailName(), msg = $('chMsg'), num = waNumber($('chPhone').value);
+  if (!r) return;
+  clearTimeout(okTimer); msg.classList.remove('ok', 'fade');
+  if (!name) { $('chMailName').hidden = false; $('chMailName').focus(); return; }
+  if (num === null) { msg.textContent = 'Add the country code, for example +91 98765 43210, or leave the number empty to pick a contact in WhatsApp.'; msg.hidden = false; $('chPhone').focus(); return; }
+  const tab = r.challengeId ? null : window.open('', '_blank'); // opened now, while the click still counts, and pointed at WhatsApp below
+  const err = await ensureChallenge(r, name);
+  if (err) { if (tab) tab.close(); msg.textContent = err; msg.hidden = false; return; }
+  const text = `${name} challenged you on Unturing. Can you beat me, and the machines, on this question? ${challengeUrl(r.challengeId)}`;
+  const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+  if (tab) tab.location = url; else if (!window.open(url, '_blank')) location.href = url;
+  $('chPhone').value = ''; $('chWaRow').hidden = true; $('chMailRow').hidden = true;
+  msg.textContent = `WhatsApp opened with your challenge. Press send there. ${r.draft ? 'Then answer it yourself.' : ''}`.trim(); msg.hidden = false;
+};
+$('chPhone').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('chWaGo').click(); } };
 $('chCopyAlt').onclick = async () => {
   const r = target(), name = mailName();
   if (!r) return;
@@ -1524,7 +1559,6 @@ $('chCopyAlt').onclick = async () => {
   await copyLink('Link copied. Send it to a friend.');
   if ($('chMsg').textContent.startsWith('Copy the link')) $('chLinkRow').hidden = false;
 };
-$('chName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chCreate').click(); });
 
 /* ---------- results ---------- */
 function render(round) {

@@ -41,6 +41,13 @@ older ones and "I don't know" rounds (the creator then is not ranked). Friends' 
 the server; a creator's score from an older round is taken from their browser as sent.
 Each player's answer is judged in their own run, so small differences between runs are possible.
 
+### WhatsApp invitations
+
+"Challenge a friend" also has a WhatsApp button. It opens the player's own WhatsApp (app or web) with
+the invitation and link typed out; a mobile number with country code opens that chat, and leaving it
+empty lets them pick a contact. Nothing is sent by the server and no number is stored. Shared links
+show a preview card from the Open Graph tags in `public/index.html` and `public/og.png`.
+
 ### Email invitations (optional, need the database)
 
 Create a [Resend](https://resend.com) account, verify a sending domain there, and set `RESEND_API_KEY`

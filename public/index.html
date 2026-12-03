@@ -319,6 +319,7 @@
   .ch-go[hidden] { display: none; }
   .ch-bar .ch-msg { margin: 0; text-align: right; }
   .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }
+  #chEmail { width: 220px; }
   .ch-row input, .ch-join input { height: 30px; width: 180px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
   .ch-link span { padding: 5px 10px; border-radius: 8px; background: var(--hover); font-size: 12.5px; color: var(--text); max-width: min(520px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ch-msg { margin: 0; font-size: 13px; color: var(--text-2); }
@@ -504,6 +505,11 @@
             <button type="button" class="ask-btn" id="chCreate">Create link</button>
           </div>
           <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
+          <form class="ch-row" id="chMailRow" hidden>
+            <label for="chEmail">Or email it</label>
+            <input id="chEmail" type="email" maxlength="254" placeholder="Friend's email" autocomplete="off" required>
+            <button type="submit" class="ask-btn" id="chSend">Send invite</button>
+          </form>
           <p class="ch-msg" id="chMsg" hidden></p>
         </div>
 
@@ -974,7 +980,7 @@ $('pfClear').onclick = async () => {
 };
 
 /* ---------- saved profile: rounds follow the player code between browsers ---------- */
-let canSync = false, syncing = null;
+let canSync = false, canEmail = false, syncing = null;
 const playerCode = () => { try { return localStorage.getItem('outsmart.code') || ''; } catch { return ''; } };
 const post = async (url, body) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
 function drawCode() {
@@ -1146,6 +1152,7 @@ async function loadQuestion() {
   if (seen.length) qs.set('seen', seen.join(','));
   const q = await (await fetch('/api/question?' + qs)).json();
   drawTopics(q.topics);
+  canEmail = !!q.email;
   if (!canSync && q.sync) { canSync = true; drawCode(); syncNow(); }
   setupGoogle(q.googleClientId);
   if (document.body.classList.contains('boot')) { // first load: greet new visitors, except those arriving on a challenge link
@@ -1404,6 +1411,10 @@ async function loadChallenge(id) {
 async function refreshFriends(r) {
   const view = await post('/api/challenge', { op: 'view', id: r.challengeId, code: playerCode() }).catch(() => null);
   if (!view || !view.players || viewingId !== r.id) return;
+  if (view.owner && !r.chOwner) {
+    r.chOwner = true; store.save(store.load().map((x) => (x.id === r.id ? { ...x, chOwner: true } : x)));
+    $('chMailRow').hidden = !canEmail;
+  }
   const friends = view.players.filter((p) => !p.you && p.score !== undefined);
   if (JSON.stringify(friends) === JSON.stringify(r.friends || [])) return;
   r.friends = friends;
@@ -1416,6 +1427,7 @@ function drawChallengeControls(r) {
   $('chRow').hidden = true; $('chMsg').hidden = true;
   $('chLinkRow').hidden = !(can && r.challengeId);
   if (can && r.challengeId) $('chLink').textContent = challengeUrl(r.challengeId);
+  $('chMailRow').hidden = !(can && canEmail && r.challengeId && r.chOwner); $('chEmail').value = '';
 }
 $('challengeBtn').onclick = () => { $('chRow').hidden = false; $('chName').value = $('chName').value || savedName(); $('chName').focus(); };
 $('chCreate').onclick = async () => {
@@ -1428,8 +1440,8 @@ $('chCreate').onclick = async () => {
     round: { questionId: r.question.id, results: r.results, flagged: !!(r.integrity && r.integrity.flagged) } }).catch((e) => ({ error: e.message }));
   $('chCreate').disabled = false;
   if (!view || view.error || !view.id) { $('chMsg').textContent = (view && view.error) || 'Could not create the link. Try again.'; $('chMsg').hidden = false; return; }
-  r.challengeId = view.id; r.friends = [];
-  store.save(store.load().map((x) => (x.id === r.id ? { ...x, challengeId: view.id, friends: [], synced: false } : x))); syncNow();
+  r.challengeId = view.id; r.friends = []; r.chOwner = true;
+  store.save(store.load().map((x) => (x.id === r.id ? { ...x, challengeId: view.id, friends: [], chOwner: true, synced: false } : x))); syncNow();
   drawChallengeControls(r); drawHistory();
   copyLink('Link copied. Send it to a friend; when they answer, they appear on this chart.');
 };
@@ -1440,6 +1452,17 @@ async function copyLink(done) {
   msg.hidden = false;
 }
 $('chCopy').onclick = () => copyLink();
+$('chMailRow').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = lastRound, email = $('chEmail').value.trim(), msg = $('chMsg');
+  if (!r || !r.challengeId || !email) return;
+  $('chSend').disabled = true; $('chSend').textContent = 'Sending…';
+  const out = await post('/api/challenge', { op: 'invite', id: r.challengeId, email, code: playerCode() }).catch((err) => ({ error: err.message }));
+  $('chSend').disabled = false; $('chSend').textContent = 'Send invite';
+  if (out && out.sent) { msg.textContent = `Invitation sent to ${email}. You can send another.`; $('chEmail').value = ''; }
+  else msg.textContent = (out && out.error) || 'The email could not be sent. Copy the link instead.';
+  msg.hidden = false;
+};
 $('chName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chCreate').click(); });
 
 /* ---------- results ---------- */

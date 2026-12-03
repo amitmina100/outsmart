@@ -40,6 +40,16 @@ older ones and "I don't know" rounds (the creator then is not ranked). Friends' 
 the server; a creator's score from an older round is taken from their browser as sent.
 Each player's answer is judged in their own run, so small differences between runs are possible.
 
+### Email invitations (optional, need the database)
+
+Create a [Resend](https://resend.com) account, verify a sending domain there, and set `RESEND_API_KEY`
+and `EMAIL_FROM` (for example `Outsmart <play@yourdomain.com>`) in Vercel. The creator of a challenge
+then gets an "Or email it" field next to the link; the friend receives a short email explaining the
+challenge with an "Accept challenge" button. Without a verified domain Resend only delivers to the
+account owner's own address. Friends' addresses are passed to Resend and not stored. Limits: 10 emails
+per challenge and 30 per player per day. Set `PUBLIC_URL` if the link in the email should use a custom
+domain.
+
 ### Sign in with Google (optional, needs the database)
 
 Create an OAuth client ID of type "Web application" in Google Cloud Console (APIs & Services >

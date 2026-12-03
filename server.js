@@ -605,10 +605,70 @@ function roundFromBrowser(round) {
     })),
   };
 }
-async function challenge(body) {
+// ---- Email invitations (optional; needs RESEND_API_KEY and EMAIL_FROM). Only the challenge's creator
+// can send them, the address is passed to the mail service and not stored, and sends are capped.
+const RESEND_KEY = process.env.RESEND_API_KEY || '';
+const EMAIL_FROM = process.env.EMAIL_FROM || '';
+const EMAIL = !!(SYNC && RESEND_KEY && EMAIL_FROM);
+const EMAIL_API = process.env.EMAIL_API_URL || 'https://api.resend.com/emails';
+const INVITES_PER_CHALLENGE = 10, INVITES_PER_DAY = 30;
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function siteOrigin(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const host = String(req.headers.host || 'localhost');
+  return `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`;
+}
+function inviteEmail(by, question, link) {
+  const topic = question ? question.category : 'AI agents';
+  const subject = `${by} challenged you on Outsmart`;
+  const text = `${by} challenged you on Outsmart.\n\nOutsmart asks one scenario question about building AI agents (this one is on: ${topic}). `
+    + `You answer in your own words, small AI models answer the same question, and a judge scores everyone blind. `
+    + `Answer the same question ${by} got and see who ranks higher: you, ${by} or the machines.\n\nAccept the challenge: ${link}\n\n`
+    + `It takes about three minutes. You sign in with Google to play.\n\nYou got this email because ${by} entered your address. If you don't know them, ignore it; no account was created.`;
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#faf9f6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f6;padding:32px 16px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e1d8;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1b1a18;">
+<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;">&#9650; Outsmart</td></tr>
+<tr><td style="padding:18px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;">${esc(by)} challenged you.</td></tr>
+<tr><td style="padding:14px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Outsmart asks one scenario question about building AI agents. You answer in your own words, small AI models answer the same question, and a judge scores everyone blind.</td></tr>
+<tr><td style="padding:12px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Answer the same question ${esc(by)} got and see who ranks higher: you, ${esc(by)} or the machines.</td></tr>
+<tr><td style="padding:16px 32px 0;"><span style="display:inline-block;padding:4px 10px;border:1px solid #e5e1d8;border-radius:999px;font-family:Menlo,Consolas,monospace;font-size:12px;color:#4d4a44;">Topic: ${esc(topic)}</span></td></tr>
+<tr><td style="padding:24px 32px 0;"><a href="${esc(link)}" style="display:inline-block;background:#b4530a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:13px 24px;border-radius:10px;">Accept challenge</a></td></tr>
+<tr><td style="padding:14px 32px 24px;font-size:13px;line-height:1.6;color:#7d786f;">About three minutes. You sign in with Google to play.</td></tr>
+<tr><td style="padding:22px 32px 28px;font-size:12px;line-height:1.6;color:#9a958b;border-top:1px solid #efece6;">You got this email because ${esc(by)} entered your address on Outsmart. If you don't know them, ignore it; no account was created.<br>Button not working? Open ${esc(link)}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+async function invite(body, code, origin) {
+  if (!EMAIL) throw new Error('Email invitations are not set up on this server');
+  const email = String(body.email || '').trim();
+  if (email.length > 254 || !/^[^\s@<>,;"']+@[^\s@<>,;"']+\.[a-z]{2,}$/i.test(email)) throw new Error('That does not look like an email address');
+  const raw = /^[a-z0-9]{8}$/.test(String(body.id)) ? await kv('GET', `ch:${body.id}`) : null;
+  const ch = raw ? JSON.parse(raw) : null;
+  if (!ch || !code || ch.owner !== playerId(code)) throw new Error('Only the person who created this challenge can send invitations');
+  const day = new Date().toISOString().slice(0, 10), dayKey = `invd:${playerId(code)}:${day}`;
+  if (Number(await kv('INCR', `inv:${body.id}`)) > INVITES_PER_CHALLENGE) throw new Error(`A challenge can be emailed to ${INVITES_PER_CHALLENGE} people at most. Copy the link for anyone else.`);
+  const today = Number(await kv('INCR', dayKey));
+  if (today === 1) await kv('EXPIRE', dayKey, 172800);
+  if (today > INVITES_PER_DAY) throw new Error('You have reached today\'s limit for email invitations. Copy the link instead.');
+  const mail = inviteEmail(ch.by || 'A friend', QUESTIONS.find((q) => q.id === ch.questionId), `${origin}/?c=${body.id}`);
+  const res = await fetch(EMAIL_API, {
+    method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: EMAIL_FROM, to: [email], ...mail }),
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    const why = res ? await res.text().catch(() => '') : '';
+    console.error('invite email failed', res && res.status, why.slice(0, 300));
+    throw new Error(res && res.status === 403 ? 'The mail service refused this address. Until a sending domain is verified it only delivers to the account owner.' : 'The email could not be sent. Copy the link instead.');
+  }
+  return { sent: true };
+}
+async function challenge(body, origin) {
   if (!SYNC) throw new Error('Challenges need the database to be set up on this server');
   const code = await knownPlayer(body.code);
   if (body.op === 'view') return challengeView(body.id, code);
+  if (body.op === 'invite') return invite(body, code, origin);
   if (body.op !== 'create') throw new Error('Unknown request');
   if (!code) throw new Error('Your profile could not be found. Reload the page and try again.');
   // A round finished on this server carries a signed receipt, so its score is trusted as recorded.
@@ -647,7 +707,7 @@ async function handler(req, res) {
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      ...publicQuestion(q), demo: DEMO, sync: SYNC, googleClientId: SYNC ? GOOGLE_CLIENT_ID : '',
+      ...publicQuestion(q), demo: DEMO, sync: SYNC, googleClientId: SYNC ? GOOGLE_CLIENT_ID : '', email: EMAIL,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
@@ -663,7 +723,7 @@ async function handler(req, res) {
 
   if (req.method === 'POST' && url.pathname === '/api/challenge') {
     let out, status = 200;
-    try { out = await challenge(await readJson(req, 100_000)); }
+    try { out = await challenge(await readJson(req, 100_000), siteOrigin(req)); }
     catch (err) { console.error(err); status = 400; out = { error: err.message }; }
     res.writeHead(status, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(out));

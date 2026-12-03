@@ -14,7 +14,7 @@
     --text: #1f1e1c; --text-2: #5e5b55; --text-3: #8d8980;
     --you: #0b63c9; --machine: #a8a39a; --track: #efece6;
     --btn-bg: #1f1e1c; --btn-text: #faf9f5; --error: #b3261e;
-    --warn-bg: #fbf1dc; --warn-border: #e2c27a; --add: #1a7f37;
+    --warn-bg: #fbf1dc; --warn-border: #e2c27a; --add: #1a7f37; --friend: #b4530a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -23,7 +23,7 @@
       --text: #ece9e2; --text-2: #aba69c; --text-3: #7d786f;
       --you: #4da3ff; --machine: #6f6a62; --track: #2a2824;
       --btn-bg: #ece9e2; --btn-text: #1a1917; --error: #ff8a80;
-      --warn-bg: #33290f; --warn-border: #7a6220; --add: #3fb950;
+      --warn-bg: #33290f; --warn-border: #7a6220; --add: #3fb950; --friend: #f0a04b;
     }
   }
   * { box-sizing: border-box; }
@@ -272,7 +272,19 @@
   .mic.on svg { animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
   @media (prefers-reduced-motion: reduce) { .mic.on svg { animation: none; } }
-  .after { max-width: 800px; margin: 0 auto; display: flex; justify-content: center; }
+  .after { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .after-btns { display: flex; gap: 10px; align-items: center; }
+  .after-btns .mic { height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+  .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .ch-row input, .ch-join input { height: 30px; width: 180px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+  .ch-link span { padding: 5px 10px; border-radius: 8px; background: var(--hover); font-size: 12.5px; color: var(--text); max-width: min(520px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ch-msg { margin: 0; font-size: 13px; color: var(--text-2); }
+  .ch-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; border-color: var(--you); color: var(--text); }
+  .ch-banner p { margin: 2px 0 0; color: var(--text-2); }
+  .ch-join { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+  .bar-row.friend .fill { background: var(--friend); }
+  .bar-row.friend .who { color: var(--text); }
+  .panel.friend .panel-name i { background: var(--friend); }
   .after .send { height: 42px; padding: 0 20px; font-size: 14px; border-radius: 10px; }
   .error { max-width: 800px; margin: 0 auto 8px; color: var(--error); font-size: 14px; }
 
@@ -389,6 +401,10 @@
       <div class="thread" id="thread">
         <div class="banner" id="demoBanner" hidden>Demo mode: no OpenRouter key is set, so model answers and scores are simulated.</div>
 
+        <div class="banner ch-banner" id="chBanner" hidden>
+          <div><b id="chTitle"></b><p id="chText"></p></div>
+          <div class="ch-join" id="chJoin"><label for="chJoinName">Your name</label><input id="chJoinName" maxlength="24" placeholder="Shown to your friend" autocomplete="nickname"></div>
+        </div>
         <div class="topics topics-top" id="topicsTop" role="group" aria-label="Choose topics"></div>
 
         <div class="prompt-row">
@@ -458,7 +474,19 @@
           </div>
         </div>
       </form>
-      <div class="after" id="after" hidden><button class="send" id="again">Next question</button></div>
+      <div class="after" id="after" hidden>
+        <div class="ch-row" id="chRow" hidden>
+          <label for="chName">Your name, shown to friends</label>
+          <input id="chName" maxlength="24" placeholder="Your name" autocomplete="nickname">
+          <button type="button" class="ask-btn" id="chCreate">Create link</button>
+        </div>
+        <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
+        <p class="ch-msg" id="chMsg" hidden></p>
+        <div class="after-btns">
+          <button type="button" class="mic" id="challengeBtn" hidden>Challenge a friend</button>
+          <button class="send" id="again">Next question</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -933,7 +961,7 @@ function toggleTopic(name) {
   // If an unanswered question is on screen and no longer fits, swap it; otherwise it applies from the next one.
   const asking = !$('form').hidden && !$('thread').hidden;
   const fits = !picked.length || (current && (current.tags || []).some((t) => picked.includes(t)));
-  if (asking && !fits) loadQuestion();
+  if (asking && !fits && !challenge) loadQuestion();
 }
 
 async function loadQuestion() {
@@ -956,6 +984,10 @@ async function loadQuestion() {
     const s = document.createElement('span'); s.className = 'mono'; s.textContent = v;
     l.append(b, s);
   });
+  challenge = null; drawChallengeBanner();
+  resetComposer();
+}
+function resetComposer() {
   $('answer').value = ''; updateCount();
   $('answer').required = !exhibit;
   const sim = exhibit && exhibit.x.type === 'ask';
@@ -966,6 +998,7 @@ async function loadQuestion() {
     ? 'Make your move in the exhibit above, then say why below. Two AI models get the same exhibit and task, '
     : 'Answer below in a few sentences. Two AI models get the same prompt, ') +
     'and a judge scores all the answers without knowing who wrote what. Not sure? Press “I don\'t know” to see how the models answer.';
+  if (challenge) $('hint').textContent = 'You face the same model answers your friend did, and a judge scores yours without knowing who wrote what. Only your first attempt counts.';
   stopVoice();
   typing = { pasted: 0, dictated: 0, start: 0 };
   $('askError').hidden = true;
@@ -1067,6 +1100,13 @@ let pendingAction = null;
 async function play(answer) {
   stopVoice();
   const skip = answer === null;
+  const joinName = $('chJoinName').value.trim();
+  if (challenge && !challenge.played && !skip && !joinName) {
+    $('askError').textContent = 'Add your name at the top so your friend can see who you are.'; $('askError').hidden = false;
+    $('chJoinName').focus(); return;
+  }
+  if (joinName) { try { localStorage.setItem('outsmart.name', joinName); } catch {} }
+  const chFields = challenge ? { challenge: challenge.id, name: joinName, code: playerCode() } : {};
   $('askError').hidden = true;
   $('panels').textContent = '';
   const action = exhibit && !skip ? exhibit.action : null;
@@ -1078,8 +1118,8 @@ async function play(answer) {
   try {
     const res = await fetch('/api/play', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(skip ? { questionId: current.id, skip: true } : {
-        questionId: current.id, answer, action,
+      body: JSON.stringify(skip ? { questionId: current.id, skip: true, ...chFields } : {
+        questionId: current.id, answer, action, ...chFields,
         telemetry: { pasted: typing.pasted, dictated: typing.dictated, ms: typing.start ? Date.now() - typing.start : 0 },
       }),
     });
@@ -1105,7 +1145,12 @@ function handle(ev) {
   else if (ev.type === 'failed') setBody(panel(ev.slot), 'This model could not answer.', 'err');
   else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging the answers blind…'; $('status').hidden = false; }
   else if (ev.type === 'result') {
-    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null, skipped: !!ev.skipped, guide: ev.guide || '', action: pendingAction };
+    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null, skipped: !!ev.skipped, guide: ev.guide || '', action: pendingAction, receipt: ev.receipt || null };
+    if (ev.challenge && !ev.challenge.unknown) {
+      round.challengeId = ev.challenge.id; round.friends = ev.challenge.players.filter((p) => !p.you);
+      challenge = null; drawChallengeBanner(); history.replaceState(null, '', location.pathname);
+    }
+    lastRound = round;
     if (!ev.demo) { store.save([round, ...store.load()]); viewingId = round.id; syncNow(); }
     render(round); drawHistory();
   } else if (ev.type === 'error') fail(ev.error);
@@ -1123,11 +1168,92 @@ function showRound(r) {
   drawQuestion(r.question, r.action, true);
   $('askError').hidden = true;
   $('panels').textContent = '';
+  challenge = null; drawChallengeBanner();
+  lastRound = r;
   render(r); drawHistory();
+  if (r.challengeId && canSync) refreshFriends(r);
 }
 
+/* ---------- challenges: friends answer the same question and are ranked together ---------- */
+let challenge = null;   // set while answering a question opened from a friend's link
+let lastRound = null;   // the round whose result is on screen
+const savedName = () => { try { return localStorage.getItem('outsmart.name') || ''; } catch { return ''; } };
+const challengeUrl = (id) => location.origin + location.pathname + '?c=' + id;
+function drawChallengeBanner() {
+  const c = challenge;
+  $('chBanner').hidden = !c;
+  if (!c) return;
+  const names = c.players.map((p) => p.name);
+  const who = names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ');
+  if (c.played) {
+    $('chTitle').textContent = 'You have already played this challenge.';
+    $('chText').textContent = 'Standings: ' + c.players.map((p, i) => `${i + 1}. ${p.you ? 'You' : p.name} ${p.flagged ? '(flagged)' : p.score}`).join(' · ') + '. Answering again will not change your place.';
+  } else {
+    $('chTitle').textContent = `${who} challenged you on this question.`;
+    $('chText').textContent = `${names.length} ${names.length === 1 ? 'player has' : 'players have'} answered. Their scores and answers stay hidden until you answer.`;
+  }
+  $('chJoin').hidden = c.played;
+  if (!$('chJoinName').value) $('chJoinName').value = savedName();
+}
+async function loadChallenge(id) {
+  await loadQuestion();               // loads the line-up and topic list, and tells us whether profiles are on
+  if (canSync) await syncNow();       // make sure this browser has a player code
+  const view = canSync ? await post('/api/challenge', { op: 'view', id, code: playerCode() }).catch(() => null) : null;
+  if (!view || view.unknown || view.error || !view.question) {
+    $('askError').textContent = 'That challenge link did not work, so here is a regular question.'; $('askError').hidden = false;
+    history.replaceState(null, '', location.pathname); return;
+  }
+  const mine = view.played && store.load().find((r) => r.challengeId === id);
+  if (mine) { history.replaceState(null, '', location.pathname); return showRound(mine); }
+  current = { ...current, ...view.question }; viewingId = null;
+  challenge = view;
+  drawQuestion(current); drawChallengeBanner(); resetComposer();
+}
+// Fetch the latest standings for a challenge round and redraw it with friends included.
+async function refreshFriends(r) {
+  const view = await post('/api/challenge', { op: 'view', id: r.challengeId, code: playerCode() }).catch(() => null);
+  if (!view || !view.players || viewingId !== r.id) return;
+  const friends = view.players.filter((p) => !p.you && p.score !== undefined);
+  if (JSON.stringify(friends) === JSON.stringify(r.friends || [])) return;
+  r.friends = friends;
+  store.save(store.load().map((x) => (x.id === r.id ? { ...x, friends, synced: false } : x))); syncNow();
+  $('panels').textContent = ''; render(r);
+}
+function drawChallengeControls(r) {
+  const can = canSync && r && !r.skipped && (r.receipt || r.challengeId);
+  $('challengeBtn').hidden = !can || !!r.challengeId;
+  $('chRow').hidden = true; $('chMsg').hidden = true;
+  $('chLinkRow').hidden = !(can && r.challengeId);
+  if (can && r.challengeId) $('chLink').textContent = challengeUrl(r.challengeId);
+}
+$('challengeBtn').onclick = () => { $('chRow').hidden = false; $('chName').value = $('chName').value || savedName(); $('chName').focus(); };
+$('chCreate').onclick = async () => {
+  const r = lastRound; const name = $('chName').value.trim();
+  if (!r || !name) { $('chName').focus(); return; }
+  try { localStorage.setItem('outsmart.name', name); } catch {}
+  $('chCreate').disabled = true;
+  if (!playerCode()) await syncNow();
+  const view = await post('/api/challenge', { op: 'create', receipt: r.receipt, name, code: playerCode() }).catch((e) => ({ error: e.message }));
+  $('chCreate').disabled = false;
+  if (!view || view.error || !view.id) { $('chMsg').textContent = (view && view.error) || 'Could not create the link. Try again.'; $('chMsg').hidden = false; return; }
+  r.challengeId = view.id; r.friends = [];
+  store.save(store.load().map((x) => (x.id === r.id ? { ...x, challengeId: view.id, friends: [], synced: false } : x))); syncNow();
+  drawChallengeControls(r); drawHistory();
+  copyLink('Link copied. Send it to a friend; when they answer, they appear on this chart.');
+};
+async function copyLink(done) {
+  const msg = $('chMsg');
+  try { await navigator.clipboard.writeText($('chLink').textContent); msg.textContent = done || 'Link copied.'; }
+  catch { msg.textContent = 'Copy the link above and send it to a friend.'; }
+  msg.hidden = false;
+}
+$('chCopy').onclick = () => copyLink();
+$('chName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chCreate').click(); });
+
 /* ---------- results ---------- */
-function render({ results, judge, failed, integrity, skipped, guide }) {
+function render(round) {
+  const { results, judge, failed, integrity, skipped, guide } = round;
+  const friends = (round.friends || []).filter((f) => f.score !== undefined);
   const flagged = !!(integrity && integrity.flagged);
   const you = results.find((r) => r.kind === 'human');
   const machines = results.filter((r) => r.kind === 'model');
@@ -1153,21 +1279,30 @@ function render({ results, judge, failed, integrity, skipped, guide }) {
       ? `You sat this one out. The best answer came from ${best.name}, with ${best.score} out of 100. Read the answers and the judge's notes below.`
       : `You scored ${you.score}. The best machine, ${best.name}, scored ${best.score}` +
         (gap === 0 ? '.' : gap > 0 ? `, ${gap} behind you.` : `, ${-gap} ahead of you.`)) +
-    (failed && failed.length ? ` (${failed.length} model${failed.length > 1 ? 's' : ''} did not respond.)` : '');
+    (failed && failed.length ? ` (${failed.length} model${failed.length > 1 ? 's' : ''} did not respond.)` : '') +
+    (you && friends.length ? (() => {
+      const counted = friends.filter((f) => !f.flagged);
+      const place = counted.filter((f) => f.score > you.score).length + 1;
+      return ` Among ${counted.length + 1} players in this challenge you are #${place}.`;
+    })() : round.challengeId && you ? ' No friend has answered your challenge yet.' : '');
   $('chartSub').textContent = 'out of 100 · judged by ' + judge;
   $('guide').hidden = !guide; $('guideText').textContent = guide || '';
 
   // chart rows, ranked
   const bars = $('bars'); bars.textContent = '';
-  results.forEach((r, i) => {
+  const rows = [...results, ...friends.map((f) => ({
+    kind: 'friend', name: f.name, score: f.score, answer: f.answer, flagged: f.flagged,
+    note: f.flagged ? 'Their round was flagged, so it does not count.' : 'Scored in their own round against the same model answers.',
+  }))].sort((a, b) => b.score - a.score);
+  rows.forEach((r, i) => {
     const row = document.createElement('div');
-    row.className = 'bar-row' + (r.kind === 'human' ? ' you' : '');
+    row.className = 'bar-row' + (r.kind === 'human' ? ' you' : r.kind === 'friend' ? ' friend' : '');
     row.tabIndex = 0;
     row.setAttribute('aria-label', `${r.name}: ${r.score} out of 100. ${r.note}`);
     row.innerHTML = '<span class="rank mono"></span><span class="who"></span>' +
       '<div class="track"><div class="fill"></div></div><span class="val mono"></span>';
     row.children[0].textContent = i + 1;
-    row.children[1].textContent = r.kind === 'human' ? 'You' : `${r.name} (Assistant ${r.slot})`;
+    row.children[1].textContent = r.kind === 'human' ? 'You' : r.kind === 'friend' ? r.name + (r.flagged ? ' (flagged)' : '') : `${r.name} (Assistant ${r.slot})`;
     row.children[3].textContent = r.score;
     bars.appendChild(row);
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1198,6 +1333,15 @@ function render({ results, judge, failed, integrity, skipped, guide }) {
     note.append(jl, document.createTextNode(r.note));
   });
 
+  friends.forEach((f, i) => {
+    const p = panel('friend' + i) || makePanel('friend' + i, '');
+    p.classList.add('friend');
+    p.querySelector('.panel-name span').textContent = f.name + (f.flagged ? ' · flagged' : '');
+    p.querySelector('.panel-score').textContent = f.score + ' / 100';
+    setBody(p, f.answer || '');
+  });
+  drawChallengeControls(round);
+
   (failed || []).forEach((f) => {
     const p = panel(f.slot) || makePanel(f.slot, '');
     p.querySelector('.panel-name span').textContent = `Assistant ${f.slot}`;
@@ -1221,7 +1365,7 @@ function showTip(row, r) {
 }
 function hideTip() { $('tip').classList.remove('on'); }
 
-loadQuestion();
+{ const cid = new URLSearchParams(location.search).get('c'); if (cid) loadChallenge(cid); else loadQuestion(); }
 </script>
 </body>
 </html>

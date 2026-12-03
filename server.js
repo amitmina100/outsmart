@@ -388,11 +388,23 @@ async function play(body, send) {
     : typed.length >= 40 ? integrityCheck(question, typed, body.telemetry) // runs alongside the models
     : Promise.resolve({ flagged: false, reasons: [], aiLikelihood: null });
 
+  // In a challenge, everyone faces the model answers from the round that started it.
+  let ch = null;
+  if (body.challenge) {
+    const raw = SYNC && /^[a-z0-9]{8}$/.test(String(body.challenge)) ? await kv('GET', `ch:${body.challenge}`) : null;
+    ch = raw ? JSON.parse(raw) : null;
+    if (!ch || ch.questionId !== question.id) throw new Error('This challenge could not be found');
+    for (const m of ch.models) {
+      entries.push({ kind: 'model', ...m });
+      send({ type: 'answered', slot: m.slot, answer: m.answer });
+    }
+  }
+
   // Draw this round's models at random. They appear to the player as "Assistant A/B" until scored.
   // If a model fails, its slot takes the next one from the shuffled pool (up to 3 tries per slot).
   const queue = shuffle(POOL);
   const failed = [];
-  await Promise.all(
+  if (!ch) await Promise.all(
     Array.from({ length: PER_ROUND }, async (_, i) => {
       const slot = String.fromCharCode(65 + i);
       for (let tries = 0; tries < 3 && queue.length; tries++) {
@@ -418,9 +430,22 @@ async function play(body, send) {
   const blind = shuffle(entries);
   const scored = DEMO ? await demoJudge(blind) : await judge(question, blind);
   scored.sort((a, b) => b.score - a.score || (a.kind === 'human' ? -1 : 1));
+  const integrity = integrityP ? await integrityP : null;
+  let standing = null;
+  if (ch) {
+    const code = await knownPlayer(body.code);
+    const you = scored.find((e) => e.kind === 'human');
+    if (code && you && !(await kv('HEXISTS', `chp:${body.challenge}`, playerId(code)))) { // only a first attempt counts
+      await kv('HSET', `chp:${body.challenge}`, playerId(code), JSON.stringify({
+        name: cleanName(body.name), score: you.score, skills: you.skills || null, answer: you.answer,
+        flagged: !!(integrity && integrity.flagged), at: Date.now(),
+      }));
+    }
+    standing = await challengeView(body.challenge, code);
+  }
   send({
     type: 'result', results: scored, judge: prettyName(JUDGE), demo: DEMO, failed, skipped,
-    integrity: integrityP ? await integrityP : null,
+    integrity, receipt: receiptFor(question, scored, integrity), challenge: standing,
     // Shown only after the round, as a learning aid.
     guide: question.rubric,
   });
@@ -498,6 +523,63 @@ async function sync(body) {
   return { code, missing, ids: stored.map(Number) }; // ids lets a browser drop rounds cleared elsewhere
 }
 
+const publicQuestion = (q) => ({ id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null });
+
+// ---- Challenges: a player shares a link to the question they just answered. Friends who open it
+// answer the same question against the same model answers, and everyone is ranked together.
+// Needs the database. Scores are recorded by the server, never taken from the browser: a finished
+// round comes with a signed receipt, and only a valid receipt can start a challenge.
+const crypto = require('crypto');
+const sign = (data) => crypto.createHmac('sha256', KV_TOKEN).update(JSON.stringify(data)).digest('hex');
+const playerId = (code) => crypto.createHash('sha256').update(String(code)).digest('hex').slice(0, 16);
+const cleanName = (name) => String(name || '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Player';
+async function knownPlayer(code) {
+  const c = String(code || '').trim().toUpperCase();
+  return CODE_RE.test(c) && (await kv('EXISTS', `player:${c}`)) ? c : null;
+}
+function receiptFor(question, scored, integrity) {
+  const you = scored.find((e) => e.kind === 'human');
+  if (!SYNC || !you) return null;
+  const data = {
+    questionId: question.id,
+    you: { score: you.score, skills: you.skills || null, answer: you.answer, flagged: !!(integrity && integrity.flagged) },
+    models: scored.filter((e) => e.kind === 'model').map(({ name, model, slot, size, answer }) => ({ name, model, slot, size, answer })),
+  };
+  return { data, sig: sign(data) };
+}
+// What a player may see. Other people's scores and answers stay hidden until you have played.
+async function challengeView(id, code) {
+  const raw = /^[a-z0-9]{8}$/.test(String(id)) ? await kv('GET', `ch:${id}`) : null;
+  if (!raw) return { unknown: true };
+  const ch = JSON.parse(raw);
+  const flat = (await kv('HGETALL', `chp:${id}`)) || [];
+  const me = code ? playerId(code) : null;
+  const all = [];
+  for (let i = 0; i < flat.length; i += 2) all.push({ pid: flat[i], ...JSON.parse(flat[i + 1]) });
+  const played = all.some((p) => p.pid === me);
+  all.sort((a, b) => (a.flagged - b.flagged) || b.score - a.score || a.at - b.at);
+  const players = all.map((p) => ({
+    name: p.name, you: p.pid === me, flagged: p.flagged,
+    ...(played ? { score: p.score, answer: p.answer } : {}),
+  }));
+  const question = QUESTIONS.find((q) => q.id === ch.questionId);
+  return { id, played, players, question: question ? publicQuestion(question) : null };
+}
+async function challenge(body) {
+  if (!SYNC) throw new Error('Challenges need the database to be set up on this server');
+  const code = await knownPlayer(body.code);
+  if (body.op === 'view') return challengeView(body.id, code);
+  if (body.op !== 'create') throw new Error('Unknown request');
+  if (!code) throw new Error('Your profile could not be found. Reload the page and try again.');
+  const r = body.receipt;
+  if (!r || !r.data || typeof r.sig !== 'string' || r.sig !== sign(r.data)) throw new Error('This round cannot be used for a challenge');
+  if (!QUESTIONS.some((q) => q.id === r.data.questionId)) throw new Error('This question is no longer available');
+  const id = [...crypto.randomBytes(8)].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  await kv('SET', `ch:${id}`, JSON.stringify({ questionId: r.data.questionId, models: r.data.models, created: Date.now() }));
+  await kv('HSET', `chp:${id}`, playerId(code), JSON.stringify({ name: cleanName(body.name), ...r.data.you, at: Date.now() }));
+  return challengeView(id, code);
+}
+
 // One handler for every route, used by the local server below and by the Vercel functions in api/.
 async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -519,10 +601,18 @@ async function handler(req, res) {
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null, demo: DEMO, sync: SYNC,
+      ...publicQuestion(q), demo: DEMO, sync: SYNC,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/challenge') {
+    let out, status = 200;
+    try { out = await challenge(await readJson(req, 100_000)); }
+    catch (err) { console.error(err); status = 400; out = { error: err.message }; }
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(out));
   }
 
   if (req.method === 'POST' && url.pathname === '/api/sync') {

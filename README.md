@@ -30,6 +30,14 @@ then redeploy. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (`UPSTASH_RED
 it, and entering the code on another browser or machine opens the same profile. Without the database
 the app keeps rounds in the browser only. There are no passwords: the code is the key to the profile.
 
+### Challenges (need the database)
+
+After a round, "Challenge a friend" creates a link to that question. A friend who opens it answers
+the same question against the same model answers; their answer is judged the same way, and everyone
+who played appears on each other's chart. Other players' scores and answers stay hidden until you
+have answered, only a first attempt counts, and scores are recorded by the server, not the browser.
+Each player's answer is judged in their own run, so small differences between runs are possible.
+
 ## Configure
 
 | Env var | Default | Purpose |

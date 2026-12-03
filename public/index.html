@@ -301,6 +301,7 @@
   .pf-legend i { display: inline-block; width: 2px; height: 12px; background: var(--text); vertical-align: -2px; margin-right: 6px; }
   .skills { font-size: 11.5px; color: var(--text-2); margin-bottom: 6px; }
   #profileBtnTop { display: none; }
+  .pf-rounds { display: none; }
 
   /* composer */
   .composer-wrap { padding: 0 24px 20px; }
@@ -326,6 +327,7 @@
   .after-btns { display: flex; gap: 10px; align-items: center; }
   .after-btns .mic { height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
   .ch-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-bottom: 14px; }
+  .ch-bar:not(:has(> :not([hidden]))) { display: none; }
   .ch-bar[hidden] { display: none; }
   .ch-go { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
   .ch-go, .ch-go:hover { background: var(--friend); color: #fff; }
@@ -368,14 +370,16 @@
     .topbar { justify-content: space-between; padding: 12px 16px; }
     .thread { padding: 8px 16px 28px; }
     .composer-wrap { padding: 0 12px 12px; }
-    .bar-row, .axis { grid-template-columns: 16px 92px 1fr 30px; gap: 8px; }
+    .bar-row, .axis { grid-template-columns: 16px 118px 1fr 30px; gap: 8px; }
     #count { display: none; }
     #profileBtnTop { display: inline; margin-left: auto; }
     .user-btn { padding: 0 4px; } .user-btn span { display: none; }
     .topbar { gap: 10px; }
-    .prow { grid-template-columns: 96px 1fr auto; gap: 8px; }
+    .prow { grid-template-columns: 128px 1fr auto; gap: 8px; }
     .chart-head { flex-wrap: wrap; }
     .pf-grid { grid-template-columns: 1fr; }
+    .slot-tag { display: none; }
+    .rivals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .code-card, .account { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
     .repo { font-size: 11px; }
@@ -389,6 +393,27 @@
     .composer-left { width: 100%; }
     .composer-right { width: 100%; justify-content: flex-end; }
     .lineup { display: none; }
+    /* Profile: the list of past rounds lives here on phones, since the sidebar is hidden. */
+    .pf-rounds { display: block; }
+    .history-m { max-height: 300px; border: 1px solid var(--border); border-radius: 12px; padding: 6px; background: var(--panel); margin-bottom: 0; }
+    .history-m .nav-btn { min-height: 44px; }
+    /* Challenge a friend: full-width fields, buttons side by side. */
+    .ch-bar { align-items: stretch; }
+    .ch-go { align-self: flex-end; height: 42px; }
+    .ch-row, .ch-link { justify-content: stretch; }
+    .ch-row input, #chEmail, #chPhone { flex: 1 1 100%; width: 100%; height: 42px; }
+    .ch-row .send, .ch-row .ask-btn { flex: 1 1 0; height: 42px; justify-content: center; font-size: 14px; }
+    .ch-row .link-btn { flex: 1 1 100%; text-align: center; padding: 6px 0; }
+    .ch-link span { flex: 1 1 100%; max-width: none; }
+    .ch-bar .ch-msg { text-align: left; }
+    .ch-msg.ok { align-items: flex-start; }
+    .ch-msg.ok::before { margin-top: 1px; }
+    .ch-join { flex-wrap: wrap; }
+    .ch-join input { flex: 1 1 160px; height: 42px; }
+    /* 16px text in fields stops iPhones zooming the page when a field is tapped. */
+    .ch-row input, .ch-join input, .composer textarea, .ln.added input, .code-card input { font-size: 16px; }
+    .after .send { width: 100%; max-width: 420px; height: 48px; font-size: 16px; }
+    .hint-row { padding-bottom: 8px; }
   }
 </style>
 </head>
@@ -468,6 +493,11 @@
         </div>
         <p class="vs-line" id="pfInsight"></p>
         <p class="vs-sub mono" id="pfTotals"></p>
+
+        <div class="pf-rounds">
+          <h2 class="pf-h">Your rounds</h2>
+          <div class="history history-m" id="historyM"></div>
+        </div>
 
         <h2 class="pf-h">Your rivals</h2>
         <div class="rivals" id="pfRivals"></div>
@@ -631,22 +661,24 @@ const store = {
   load() { try { return JSON.parse(localStorage.getItem('outsmart.rounds') || '[]'); } catch { return []; } },
   save(rounds) { try { localStorage.setItem('outsmart.rounds', JSON.stringify(rounds.slice(0, 300))); } catch {} },
 };
-function drawHistory() {
-  const box = $('history'); box.textContent = '';
+function drawHistory() { // the sidebar list, and the same list inside the profile page for phones
   const rounds = store.load();
-  if (!rounds.length) {
-    const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No rounds yet.'; box.appendChild(e); return;
-  }
-  rounds.forEach((r) => {
-    const b = document.createElement('button');
-    b.className = 'nav-btn' + (r.id === viewingId ? ' current' : '');
-    b.innerHTML = '<span class="q"></span><span class="r mono"></span>';
-    b.children[0].textContent = (r.question.context ? r.question.context.title.replace(/[.:]$/, '') + ': ' : '') + r.question.text;
-    const rank = r.results.findIndex((x) => x.kind === 'human') + 1;
-    b.children[1].textContent = !rank ? 'skipped' : r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
-    b.title = r.question.text;
-    b.onclick = () => showRound(r);
-    box.appendChild(b);
+  [$('history'), $('historyM')].forEach((box) => {
+    box.textContent = '';
+    if (!rounds.length) {
+      const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No rounds yet.'; box.appendChild(e); return;
+    }
+    rounds.forEach((r) => {
+      const b = document.createElement('button');
+      b.className = 'nav-btn' + (r.id === viewingId ? ' current' : '');
+      b.innerHTML = '<span class="q"></span><span class="r mono"></span>';
+      b.children[0].textContent = (r.question.context ? r.question.context.title.replace(/[.:]$/, '') + ': ' : '') + r.question.text;
+      const rank = r.results.findIndex((x) => x.kind === 'human') + 1;
+      b.children[1].textContent = !rank ? 'skipped' : r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
+      b.title = r.question.text;
+      b.onclick = () => showRound(r);
+      box.appendChild(b);
+    });
   });
 }
 
@@ -897,6 +929,7 @@ function setView(v) {
   $('thread').hidden = v === 'profile';
   document.querySelector('.composer-wrap').hidden = v === 'profile';
   $('category').hidden = v === 'profile';
+  $('profileBtnTop').textContent = v === 'profile' ? 'Back to question' : 'Profile';
   if (v === 'profile') { $('topTitle').textContent = 'Your profile'; viewingId = null; drawHistory(); }
 }
 
@@ -1001,7 +1034,7 @@ function drawProfile() {
   $('scroll').scrollTop = 0;
 }
 $('profileBtn').onclick = drawProfile;
-$('profileBtnTop').onclick = drawProfile;
+$('profileBtnTop').onclick = () => ($('profile').hidden ? drawProfile() : setView('play'));
 $('pfClear').onclick = async () => {
   if (!confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) return;
   store.save([]);
@@ -1516,7 +1549,7 @@ $('chMailRow').onsubmit = async (e) => {
   clearTimeout(okTimer); msg.classList.remove('fade'); msg.classList.toggle('ok', !!(out && out.sent));
   if (out && out.sent) { // confirm with a green tick and close the email box
     msg.textContent = `Challenge sent to ${email}. ${r.draft ? 'Now answer it yourself.' : 'They appear on this chart when they answer.'}`;
-    $('chEmail').value = ''; $('chMailRow').hidden = true;
+    $('chEmail').value = ''; $('chMailRow').hidden = true; $('chWaRow').hidden = true; $('chWa').setAttribute('aria-expanded', 'false');
     clearTimeout(okTimer); // the confirmation fades out by itself
     okTimer = setTimeout(() => { msg.classList.add('fade'); okTimer = setTimeout(() => { if (msg.classList.contains('ok')) msg.hidden = true; msg.classList.remove('ok', 'fade'); }, 600); }, 4500);
   } else msg.textContent = (out && out.error) || 'The email could not be sent. Copy a link instead.';
@@ -1613,7 +1646,7 @@ function render(round) {
     row.innerHTML = '<span class="rank mono"></span><span class="who"></span>' +
       '<div class="track"><div class="fill"></div></div><span class="val mono"></span>';
     row.children[0].textContent = i + 1;
-    row.children[1].textContent = r.kind === 'human' ? 'You' : r.kind === 'friend' ? r.name + (r.flagged ? ' (flagged)' : '') : `${r.name} (Assistant ${r.slot})`;
+    row.children[1].textContent = r.kind === 'human' ? 'You' : r.kind === 'friend' ? r.name + (r.flagged ? ' (flagged)' : '') : r.name; if (r.kind === 'model') { const t = document.createElement('span'); t.className = 'slot-tag'; t.textContent = ` (Assistant ${r.slot})`; row.children[1].append(t); }
     row.children[3].textContent = r.score;
     bars.appendChild(row);
     requestAnimationFrame(() => requestAnimationFrame(() => {

@@ -334,7 +334,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
       id: q.id, text: q.text, category: q.category, context: q.context || null, demo: DEMO,
-      pool: POOL.map(prettyName), perRound: PER_ROUND, judge: prettyName(JUDGE),
+      pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
   }
 

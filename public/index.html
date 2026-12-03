@@ -151,6 +151,30 @@
   .prow .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 1px; }
   .prow .val { white-space: nowrap; }
   .prow .val small { color: var(--text-3); font-weight: 400; font-size: 11px; }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; max-width: 760px; margin: 4px auto 6px; }
+  .vs-side { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; }
+  .vs-side b { font-weight: 600; }
+  .vs-side svg { width: 112px; height: auto; display: block; }
+  .vs-score { text-align: center; }
+  .vs-nums { font-size: clamp(54px, 9vw, 88px); line-height: 1; letter-spacing: -0.03em; display: flex; align-items: baseline; justify-content: center; gap: 14px; font-variant-numeric: tabular-nums; }
+  .vs-nums i { font-style: normal; color: var(--text-3); font-size: .6em; }
+  #vsWon { color: var(--you); }
+  .vs-score small { color: var(--text-3); font-size: 12px; }
+  .vs-line { text-align: center; max-width: 70ch; margin: 10px auto 4px; color: var(--text); }
+  .vs-sub { text-align: center; font-size: 12px; color: var(--text-3); margin: 0 0 8px; }
+  .pf-h { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 28px 0 12px; }
+  .rivals { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px; }
+  .rival { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 10px 12px 12px; text-align: center; min-width: 0; }
+  .rival svg { width: 104px; height: auto; display: block; margin: 0 auto; }
+  .rival.unmet { border-style: dashed; background: transparent; }
+  .rival.unmet svg, .rival.unmet .rv-name { opacity: .45; }
+  .rv-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .rv-class { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .rv-pips { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; min-height: 10px; }
+  .pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--machine); vertical-align: -1px; }
+  .pip.win { background: var(--you); border-color: var(--you); }
+  .rv-status { font-size: 13px; }
+  .rival.unmet .rv-status { color: var(--text-3); }
   .pf-empty { font-size: 13px; color: var(--text-3); padding: 6px 0; }
   .pf-legend { font-size: 12px; color: var(--text-3); margin: 12px 0 0; }
   .pf-legend i { display: inline-block; width: 2px; height: 12px; background: var(--text); vertical-align: -2px; margin-right: 6px; }
@@ -207,6 +231,7 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter></svg>
 <div class="app">
   <aside class="side">
     <div class="brand serif">
@@ -237,16 +262,26 @@
 
     <div class="scroll" id="scroll">
       <div class="thread" id="profile" hidden>
-        <div class="verdict">
-          <h1 class="serif">Your profile</h1>
-          <p id="pfInsight"></p>
+        <div class="vs">
+          <div class="vs-side"><span id="vsHuman"></span><b>You</b></div>
+          <div class="vs-score">
+            <div class="vs-nums serif"><span id="vsWon">0</span><i>:</i><span id="vsLost">0</span></div>
+            <small>head-to-heads won and lost</small>
+          </div>
+          <div class="vs-side"><span id="vsBot"></span><b>The machines</b></div>
         </div>
-        <div class="tiles" id="pfTiles"></div>
+        <p class="vs-line" id="pfInsight"></p>
+        <p class="vs-sub mono" id="pfTotals"></p>
+
+        <h2 class="pf-h">Your rivals</h2>
+        <div class="rivals" id="pfRivals"></div>
+        <p class="pf-legend"><span class="pip win"></span> a round you won &nbsp; <span class="pip"></span> a round they won</p>
+
+        <h2 class="pf-h">Your form</h2>
         <div class="pf-grid">
           <div class="chart"><div class="chart-head"><span class="chart-title mono">Skills</span><span class="chart-sub">average score out of 100</span></div><div id="pfSkills"></div></div>
           <div class="chart"><div class="chart-head"><span class="chart-title mono">Topics</span><span class="chart-sub">average score out of 100</span></div><div id="pfTopics"></div></div>
-          <div class="chart"><div class="chart-head"><span class="chart-title mono">Against model size</span><span class="chart-sub">share of head-to-heads you won</span></div><div id="pfTiers"></div></div>
-          <div class="chart"><div class="chart-head"><span class="chart-title mono">Against each model</span><span class="chart-sub">share of head-to-heads you won</span></div><div id="pfModels"></div></div>
+          <div class="chart"><div class="chart-head"><span class="chart-title mono">By weight class</span><span class="chart-sub">share of head-to-heads you won</span></div><div id="pfTiers"></div></div>
         </div>
         <p class="pf-legend"><i></i> marks the average of the models you faced.</p>
         <p class="foot" id="pfFoot"></p>
@@ -392,6 +427,49 @@ const SKILLS = [['diagnosis', 'Diagnosis'], ['fix', 'Fix'], ['judgment', 'Judgme
 const SKILL_HELP = { diagnosis: 'spotting what is really going wrong', fix: 'proposing concrete, workable fixes', judgment: 'weighing tradeoffs and stating the principle' };
 const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
+// ---- little hand-drawn characters. Every model gets its own robot, drawn from its name. ----
+function sketch(inner) {
+  return `<svg viewBox="0 0 120 132" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g filter="url(#sk)">${inner}</g></svg>`;
+}
+// mood: 'ahead' (you lead, robot is rattled) | 'behind' (it leads, robot is smug) | 'even' | 'unmet'
+function robotSketch(name, size, mood) {
+  let h = 7; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const heavy = size && size > 14;
+  const w = 54 + (h % 3) * 8, hh = 42 + ((h >> 2) % 3) * 6, r = [6, 13, 20][(h >> 4) % 3];
+  const x = 60 - w / 2, y = 24, cy = y + hh * 0.44, ex = w * 0.21;
+  const tint = `hsl(${[18, 45, 150, 205, 265, 330][h % 6]} 55% 60% / .24)`;
+  const ant = [
+    `<path d="M60 ${y}V10"/><circle cx="60" cy="7" r="3.5" fill="${tint}"/>`,
+    `<path d="M${60 - 12} ${y}l-5-13M${60 + 12} ${y}l5-13"/><circle cx="${60 - 18}" cy="9" r="2.6"/><circle cx="${60 + 18}" cy="9" r="2.6"/>`,
+    `<path d="M60 ${y}l-5-4 9-4-9-4 5-4"/>`,
+    `<rect x="${x - 8}" y="${cy - 8}" width="8" height="16" rx="3"/><rect x="${x + w}" y="${cy - 8}" width="8" height="16" rx="3"/>`,
+  ][(h >> 6) % 4];
+  const my = y + hh * 0.74;
+  const face = {
+    ahead: `<path d="M${60 - ex - 4} ${cy - 4}l8 8m0-8l-8 8M${60 + ex - 4} ${cy - 4}l8 8m0-8l-8 8"/><path d="M${60 - 9} ${my + 3}q4.5-6 9 0t9 0"/><path d="M${x + w + 5} ${y + 6}q4 6 0 9-4-3 0-9z" fill="${tint}"/>`,
+    behind: `<path d="M${60 - ex - 6} ${cy - 2}h12M${60 + ex - 6} ${cy - 2}h12"/><circle cx="${60 - ex + 2}" cy="${cy + 2}" r="1.8" fill="currentColor"/><circle cx="${60 + ex + 2}" cy="${cy + 2}" r="1.8" fill="currentColor"/><path d="M${60 - 11} ${my - 2}q11 12 22 0z" fill="${tint}"/>`,
+    even: `<circle cx="${60 - ex}" cy="${cy}" r="3" fill="currentColor"/><circle cx="${60 + ex}" cy="${cy}" r="3" fill="currentColor"/><path d="M${60 - 8} ${my}h16"/>`,
+    unmet: `<path d="M53 ${cy - 3}q0-8 7-8t7 7q0 5-7 8v4" /><circle cx="60" cy="${cy + 14}" r="1.4" fill="currentColor"/>`,
+  }[mood];
+  const by = y + hh + 7, bw = heavy ? 74 : 50, bx = 60 - bw / 2, bh = 36;
+  const arms = {
+    ahead: `<path d="M${bx} ${by + 9}q-10 6-9 20M${bx + bw} ${by + 9}q10 6 9 20"/>`,
+    behind: `<path d="M${bx} ${by + 11}q-12-4-12-20M${bx + bw} ${by + 11}q12-4 12-20"/>`,
+    even: `<path d="M${bx} ${by + 10}h-10v14M${bx + bw} ${by + 10}h10v14"/>`,
+    unmet: `<path d="M${bx} ${by + 10}h-10v14M${bx + bw} ${by + 10}h10v14"/>`,
+  }[mood];
+  const label = size ? `<text x="60" y="${by + 23}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="12" stroke="none" fill="currentColor">${Number(size)}B</text>` : '';
+  const bolts = heavy ? `<circle cx="${bx + 8}" cy="${by + 8}" r="1.6"/><circle cx="${bx + bw - 8}" cy="${by + 8}" r="1.6"/>` : '';
+  return sketch(`${ant}<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${r}" fill="${tint}"/>${face}<path d="M60 ${y + hh}v7"/>` +
+    `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8"/>${bolts}${arms}`) .replace('</g>', `</g>${label}`);
+}
+function humanSketch(mood) {
+  const mouth = mood === 'ahead' ? 'M50 60q10 11 20 0' : mood === 'behind' ? 'M51 64q9-6 18 0' : 'M52 62h16';
+  return sketch(`<path d="M36 44q-4-26 24-26t24 26" /><path d="M40 34q8-10 18-4 10-8 22 6"/><circle cx="60" cy="50" r="24" fill="hsl(28 70% 62% / .22)"/>` +
+    `<circle cx="51" cy="48" r="2.6" fill="currentColor"/><circle cx="69" cy="48" r="2.6" fill="currentColor"/><path d="${mouth}"/>` +
+    `<path d="M60 74v8M28 128q0-44 32-46 32 2 32 46"/>`);
+}
+
 function setView(v) {
   $('profile').hidden = v !== 'profile';
   $('thread').hidden = v === 'profile';
@@ -428,12 +506,32 @@ function drawProfile() {
   const wins = duels.filter((d) => d.won).length;
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
-  // tiles
-  const tiles = $('pfTiles'); tiles.textContent = '';
-  [[rounds.length, rounds.length === 1 ? 'round counted' : 'rounds counted'],
-   [avg(mine.map((x) => x.score)) ?? '–', 'your average score'],
-   [duels.length ? pct(wins, duels.length) + '%' : '–', duels.length ? `of head-to-heads won (${wins} of ${duels.length})` : 'of head-to-heads won']]
-    .forEach(([n, label]) => { const t = document.createElement('div'); t.className = 'tile'; const b = document.createElement('b'); b.textContent = n; const s = document.createElement('span'); s.textContent = label; t.append(b, s); tiles.appendChild(t); });
+  // scoreboard
+  const lead = wins > duels.length - wins ? 'ahead' : wins < duels.length - wins ? 'behind' : 'even';
+  $('vsWon').textContent = wins; $('vsLost').textContent = duels.length - wins;
+  $('vsHuman').innerHTML = humanSketch(duels.length ? lead : 'even');
+  $('vsBot').innerHTML = robotSketch('the machines', 20, !duels.length ? 'even' : lead);
+  $('pfTotals').textContent = `${rounds.length} round${rounds.length === 1 ? '' : 's'} counted · your average score ${avg(mine.map((x) => x.score)) ?? '–'}`;
+
+  // rivals: every model in the pool, met or not
+  const sizes = {}; duels.forEach((d) => { if (d.size) sizes[d.model] = d.size; });
+  const pool = (lineup && lineup.pool) || [];
+  pool.forEach((m) => { if (m.size) sizes[m.name] = sizes[m.name] || m.size; });
+  const names = [...new Set([...duels.map((d) => d.model), ...pool.map((m) => m.name)])];
+  const rvBox = $('pfRivals'); rvBox.textContent = '';
+  names
+    .map((name) => { const ds = duels.filter((d) => d.model === name); const w = ds.filter((d) => d.won).length; return { name, ds, w, l: ds.length - w, size: sizes[name] || null }; })
+    .sort((a, b) => b.ds.length - a.ds.length || (a.size || 99) - (b.size || 99) || a.name.localeCompare(b.name))
+    .forEach((m) => {
+      const mood = !m.ds.length ? 'unmet' : m.w > m.l ? 'ahead' : m.w < m.l ? 'behind' : 'even';
+      const card = document.createElement('div'); card.className = 'rival' + (mood === 'unmet' ? ' unmet' : '');
+      card.innerHTML = robotSketch(m.name, m.size, mood) + '<div class="rv-name mono"></div><div class="rv-class"></div><div class="rv-pips"></div><div class="rv-status"></div>';
+      card.querySelector('.rv-name').textContent = m.name; card.querySelector('.rv-name').title = m.name;
+      card.querySelector('.rv-class').textContent = m.size ? `${m.size > 14 ? 'Heavyweight' : 'Lightweight'} · ${m.size}B` : 'Size unknown';
+      m.ds.forEach((d) => { const p = document.createElement('span'); p.className = 'pip' + (d.won ? ' win' : ''); p.title = d.won ? 'You won' : 'It won'; card.querySelector('.rv-pips').appendChild(p); });
+      card.querySelector('.rv-status').textContent = { unmet: 'Not met yet', ahead: `You lead ${m.w}–${m.l}`, behind: `Leads you ${m.l}–${m.w}`, even: `Level at ${m.w}–${m.l}` }[mood];
+      rvBox.appendChild(card);
+    });
 
   // skills, with the models' average as a tick
   const skBox = $('pfSkills'); skBox.textContent = '';
@@ -458,22 +556,15 @@ function drawProfile() {
 
   // model size tiers and individual models
   const tiBox = $('pfTiers'); tiBox.textContent = '';
-  [['Small models (up to 14B)', (d) => d.size && d.size <= 14], ['Larger models (15B and up)', (d) => d.size && d.size > 14]].forEach(([label, f]) => {
+  [['Lightweights (up to 14B)', (d) => d.size && d.size <= 14], ['Heavyweights (15B and up)', (d) => d.size && d.size > 14]].forEach(([label, f]) => {
     const ds = duels.filter(f);
     if (ds.length) prow(tiBox, label, pct(ds.filter((d) => d.won).length, ds.length), pct(ds.filter((d) => d.won).length, ds.length) + '%', `${ds.filter((d) => d.won).length}/${ds.length}`);
   });
   if (!duels.some((d) => d.size)) emptyRow(tiBox, 'Appears after your next answered round.');
 
-  const moBox = $('pfModels'); moBox.textContent = '';
-  [...new Set(duels.map((d) => d.model))]
-    .map((name) => { const ds = duels.filter((d) => d.model === name); return { name, n: ds.length, w: ds.filter((d) => d.won).length }; })
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
-    .forEach((m) => prow(moBox, m.name, pct(m.w, m.n), pct(m.w, m.n) + '%', `${m.w}/${m.n}`));
-  if (!duels.length) emptyRow(moBox, 'No answered rounds yet.');
-
   // one-line read of the profile
   const keys = Object.keys(skillAvg);
-  let insight = 'Answer a few rounds and this page will show where you are strong, where you are not, and which models you beat.';
+  let insight = 'Answer a few rounds to start a record against each machine and see where you are strong.';
   if (rounds.length && withSkills.length < 3) insight = `You have ${rounds.length} counted round${rounds.length > 1 ? 's' : ''}. Strengths and gaps show up after about three rounds with skill scores.`;
   if (withSkills.length >= 3 && keys.length) {
     const best = keys.reduce((a, b) => (skillAvg[b] > skillAvg[a] ? b : a));
@@ -495,11 +586,11 @@ async function loadQuestion() {
   setView('play');
   const q = await (await fetch('/api/question' + (current ? '?exclude=' + current.id : ''))).json();
   current = q; viewingId = null;
-  lineup = { perRound: q.perRound, judge: q.judge };
+  lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);
   $('demoBanner').hidden = !q.demo;
   const l = $('lineup'); l.textContent = '';
-  [['Each round', `You vs ${q.perRound} models picked at random`], ['Model pool (' + q.pool.length + ')', q.pool.join(' · ')], ['Judge', q.judge]].forEach(([k, v]) => {
+  [['Each round', `You vs ${q.perRound} models picked at random`], ['Model pool (' + q.pool.length + ')', q.pool.map((m) => m.name).join(' · ')], ['Judge', q.judge]].forEach(([k, v]) => {
     const b = document.createElement('b'); b.textContent = k;
     const s = document.createElement('span'); s.className = 'mono'; s.textContent = v;
     l.append(b, s);

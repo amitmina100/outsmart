@@ -137,6 +137,26 @@
   .foot { text-align: center; font-size: 12px; color: var(--text-3); margin-top: 20px; }
   .banner { font-size: 13px; color: var(--text-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; margin-bottom: 20px; }
 
+  /* profile */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .tile { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 14px 16px; }
+  .tile b { display: block; font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 13px; color: var(--text-2); }
+  .pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .pf-grid .chart { margin-bottom: 0; padding-bottom: 14px; }
+  .prow { display: grid; grid-template-columns: 170px 1fr 84px; gap: 12px; align-items: center; padding: 7px 0; }
+  .prow .who { color: var(--text); }
+  .prow .track { position: relative; }
+  .prow .fill { background: var(--you); width: 0; }
+  .prow .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 1px; }
+  .prow .val { white-space: nowrap; }
+  .prow .val small { color: var(--text-3); font-weight: 400; font-size: 11px; }
+  .pf-empty { font-size: 13px; color: var(--text-3); padding: 6px 0; }
+  .pf-legend { font-size: 12px; color: var(--text-3); margin: 12px 0 0; }
+  .pf-legend i { display: inline-block; width: 2px; height: 12px; background: var(--text); vertical-align: -2px; margin-right: 6px; }
+  .skills { font-size: 11.5px; color: var(--text-2); margin-bottom: 6px; }
+  #profileBtnTop { display: none; }
+
   /* composer */
   .composer-wrap { padding: 0 24px 20px; }
   .composer { max-width: 800px; margin: 0 auto; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--panel); transition: border-color .15s, box-shadow .15s; }
@@ -171,6 +191,11 @@
     .composer-wrap { padding: 0 12px 12px; }
     .bar-row, .axis { grid-template-columns: 16px 92px 1fr 30px; gap: 8px; }
     #count { display: none; }
+    #profileBtnTop { display: inline; margin-left: auto; }
+    .topbar { gap: 10px; }
+    .prow { grid-template-columns: 96px 1fr auto; gap: 8px; }
+    .chart-head { flex-wrap: wrap; }
+    .pf-grid { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
     #micLabel { display: none; }
     .mic, .send { padding: 0 10px; }
@@ -191,6 +216,10 @@
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 5v6M5 8h6" stroke-linecap="round"/></svg>
       New question
     </button>
+    <button class="nav-btn" id="profileBtn">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 13.5V9M6.2 13.5V5M9.8 13.5V7.5M13.5 13.5V2.5"/></svg>
+      Your profile
+    </button>
     <div class="side-label">Your rounds</div>
     <div class="history" id="history"></div>
     <div class="lineup" id="lineup"></div>
@@ -202,11 +231,29 @@
         <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 17 16H1L9 1.5Z" fill="currentColor"/></svg>Outsmart
       </div>
       <span class="top-title" id="topTitle"></span>
+      <button class="link-btn" id="profileBtnTop">Profile</button>
       <span class="pill mono" id="category"></span>
     </div>
 
     <div class="scroll" id="scroll">
-      <div class="thread">
+      <div class="thread" id="profile" hidden>
+        <div class="verdict">
+          <h1 class="serif">Your profile</h1>
+          <p id="pfInsight"></p>
+        </div>
+        <div class="tiles" id="pfTiles"></div>
+        <div class="pf-grid">
+          <div class="chart"><div class="chart-head"><span class="chart-title mono">Skills</span><span class="chart-sub">average score out of 100</span></div><div id="pfSkills"></div></div>
+          <div class="chart"><div class="chart-head"><span class="chart-title mono">Topics</span><span class="chart-sub">average score out of 100</span></div><div id="pfTopics"></div></div>
+          <div class="chart"><div class="chart-head"><span class="chart-title mono">Against model size</span><span class="chart-sub">share of head-to-heads you won</span></div><div id="pfTiers"></div></div>
+          <div class="chart"><div class="chart-head"><span class="chart-title mono">Against each model</span><span class="chart-sub">share of head-to-heads you won</span></div><div id="pfModels"></div></div>
+        </div>
+        <p class="pf-legend"><i></i> marks the average of the models you faced.</p>
+        <p class="foot" id="pfFoot"></p>
+        <p class="foot"><button class="link-btn" id="pfClear">Clear my history</button></p>
+      </div>
+
+      <div class="thread" id="thread">
         <div class="banner" id="demoBanner" hidden>Demo mode: no OpenRouter key is set, so model answers and scores are simulated.</div>
 
         <div class="prompt-row">
@@ -290,7 +337,7 @@ let viewingId = null;    // id of the history round on screen, if any
 /* ---------- history (per browser) ---------- */
 const store = {
   load() { try { return JSON.parse(localStorage.getItem('outsmart.rounds') || '[]'); } catch { return []; } },
-  save(rounds) { try { localStorage.setItem('outsmart.rounds', JSON.stringify(rounds.slice(0, 30))); } catch {} },
+  save(rounds) { try { localStorage.setItem('outsmart.rounds', JSON.stringify(rounds.slice(0, 300))); } catch {} },
 };
 function drawHistory() {
   const box = $('history'); box.textContent = '';
@@ -340,7 +387,112 @@ function mode(m) { // 'ask' | 'wait' | 'done'
   if (m !== 'wait') $('status').hidden = true;
 }
 
+/* ---------- profile: computed from the rounds saved in this browser ---------- */
+const SKILLS = [['diagnosis', 'Diagnosis'], ['fix', 'Fix'], ['judgment', 'Judgment']];
+const SKILL_HELP = { diagnosis: 'spotting what is really going wrong', fix: 'proposing concrete, workable fixes', judgment: 'weighing tradeoffs and stating the principle' };
+const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+
+function setView(v) {
+  $('profile').hidden = v !== 'profile';
+  $('thread').hidden = v === 'profile';
+  document.querySelector('.composer-wrap').hidden = v === 'profile';
+  $('category').hidden = v === 'profile';
+  if (v === 'profile') { $('topTitle').textContent = 'Your profile'; viewingId = null; drawHistory(); }
+}
+
+function prow(box, label, pct, valueText, sub, tick) {
+  const row = document.createElement('div'); row.className = 'prow';
+  row.innerHTML = '<span class="who"></span><div class="track"><div class="fill"></div></div><span class="val mono"></span>';
+  row.children[0].textContent = label; row.children[0].title = label;
+  row.children[2].textContent = valueText;
+  if (sub) { const s = document.createElement('small'); s.textContent = ' ' + sub; row.children[2].appendChild(s); }
+  if (tick !== null && tick !== undefined) {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.left = `calc(${tick}% - 1px)`;
+    t.title = 'Models you faced: ' + tick; row.children[1].appendChild(t);
+  }
+  box.appendChild(row);
+  requestAnimationFrame(() => requestAnimationFrame(() => { row.querySelector('.fill').style.width = Math.max(pct, 0.5) + '%'; }));
+}
+function emptyRow(box, text) { const e = document.createElement('div'); e.className = 'pf-empty'; e.textContent = text; box.appendChild(e); }
+
+function drawProfile() {
+  const all = store.load();
+  const skipped = all.filter((r) => !r.results.some((x) => x.kind === 'human')).length;
+  const flagged = all.filter((r) => r.integrity && r.integrity.flagged).length;
+  const rounds = all.filter((r) => r.results.some((x) => x.kind === 'human') && !(r.integrity && r.integrity.flagged));
+  const mine = rounds.map((r) => r.results.find((x) => x.kind === 'human'));
+  const duels = rounds.flatMap((r) => { // one head-to-head per model faced
+    const you = r.results.find((x) => x.kind === 'human');
+    return r.results.filter((x) => x.kind === 'model').map((m) => ({ model: m.name, size: m.size, won: you.score > m.score }));
+  });
+  const wins = duels.filter((d) => d.won).length;
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+  // tiles
+  const tiles = $('pfTiles'); tiles.textContent = '';
+  [[rounds.length, rounds.length === 1 ? 'round counted' : 'rounds counted'],
+   [avg(mine.map((x) => x.score)) ?? '–', 'your average score'],
+   [duels.length ? pct(wins, duels.length) + '%' : '–', duels.length ? `of head-to-heads won (${wins} of ${duels.length})` : 'of head-to-heads won']]
+    .forEach(([n, label]) => { const t = document.createElement('div'); t.className = 'tile'; const b = document.createElement('b'); b.textContent = n; const s = document.createElement('span'); s.textContent = label; t.append(b, s); tiles.appendChild(t); });
+
+  // skills, with the models' average as a tick
+  const skBox = $('pfSkills'); skBox.textContent = '';
+  const withSkills = rounds.filter((r) => r.results.every((x) => x.skills));
+  const skillAvg = {};
+  SKILLS.forEach(([k, label]) => {
+    const you = avg(withSkills.map((r) => r.results.find((x) => x.kind === 'human').skills[k]));
+    const them = avg(withSkills.flatMap((r) => r.results.filter((x) => x.kind === 'model').map((x) => x.skills[k])));
+    if (you !== null) { skillAvg[k] = you; prow(skBox, label, you, you, '', them); }
+  });
+  if (!withSkills.length) emptyRow(skBox, 'Skill scores appear after your next answered round.');
+
+  // topics
+  const tpBox = $('pfTopics'); tpBox.textContent = '';
+  [...new Set(rounds.map((r) => r.question.category))].sort().forEach((cat) => {
+    const rs = rounds.filter((r) => r.question.category === cat);
+    const you = avg(rs.map((r) => r.results.find((x) => x.kind === 'human').score));
+    const them = avg(rs.flatMap((r) => r.results.filter((x) => x.kind === 'model').map((x) => x.score)));
+    prow(tpBox, cat, you, you, `${rs.length} round${rs.length > 1 ? 's' : ''}`, them);
+  });
+  if (!rounds.length) emptyRow(tpBox, 'No answered rounds yet.');
+
+  // model size tiers and individual models
+  const tiBox = $('pfTiers'); tiBox.textContent = '';
+  [['Small models (up to 14B)', (d) => d.size && d.size <= 14], ['Larger models (15B and up)', (d) => d.size && d.size > 14]].forEach(([label, f]) => {
+    const ds = duels.filter(f);
+    if (ds.length) prow(tiBox, label, pct(ds.filter((d) => d.won).length, ds.length), pct(ds.filter((d) => d.won).length, ds.length) + '%', `${ds.filter((d) => d.won).length}/${ds.length}`);
+  });
+  if (!duels.some((d) => d.size)) emptyRow(tiBox, 'Appears after your next answered round.');
+
+  const moBox = $('pfModels'); moBox.textContent = '';
+  [...new Set(duels.map((d) => d.model))]
+    .map((name) => { const ds = duels.filter((d) => d.model === name); return { name, n: ds.length, w: ds.filter((d) => d.won).length }; })
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+    .forEach((m) => prow(moBox, m.name, pct(m.w, m.n), pct(m.w, m.n) + '%', `${m.w}/${m.n}`));
+  if (!duels.length) emptyRow(moBox, 'No answered rounds yet.');
+
+  // one-line read of the profile
+  const keys = Object.keys(skillAvg);
+  let insight = 'Answer a few rounds and this page will show where you are strong, where you are not, and which models you beat.';
+  if (rounds.length && withSkills.length < 3) insight = `You have ${rounds.length} counted round${rounds.length > 1 ? 's' : ''}. Strengths and gaps show up after about three rounds with skill scores.`;
+  if (withSkills.length >= 3 && keys.length) {
+    const best = keys.reduce((a, b) => (skillAvg[b] > skillAvg[a] ? b : a));
+    const worst = keys.reduce((a, b) => (skillAvg[b] < skillAvg[a] ? b : a));
+    insight = best === worst || skillAvg[best] - skillAvg[worst] < 5
+      ? `Your three skills are level, at around ${skillAvg[best]}. You win ${pct(wins, duels.length)}% of head-to-heads.`
+      : `You are strongest at ${SKILL_HELP[best]} (${skillAvg[best]}) and weakest at ${SKILL_HELP[worst]} (${skillAvg[worst]}). You win ${pct(wins, duels.length)}% of head-to-heads.`;
+  }
+  $('pfInsight').textContent = insight;
+  $('pfFoot').textContent = `Based on ${rounds.length} round${rounds.length === 1 ? '' : 's'} saved in this browser. Not counted: ${skipped} skipped, ${flagged} flagged.`;
+  setView('profile');
+  $('scroll').scrollTop = 0;
+}
+$('profileBtn').onclick = drawProfile;
+$('profileBtnTop').onclick = drawProfile;
+$('pfClear').onclick = () => { if (confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) { store.save([]); drawProfile(); } };
+
 async function loadQuestion() {
+  setView('play');
   const q = await (await fetch('/api/question' + (current ? '?exclude=' + current.id : ''))).json();
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge };
@@ -500,6 +652,7 @@ function fail(msg) {
 }
 
 function showRound(r) {
+  setView('play');
   viewingId = r.id;
   drawQuestion(r.question);
   $('askError').hidden = true;
@@ -569,7 +722,14 @@ function render({ results, judge, failed, integrity, skipped, guide }) {
     setBody(p, r.answer);
     let note = p.querySelector('.panel-note');
     if (!note) { note = document.createElement('div'); note.className = 'panel-note'; p.appendChild(note); }
-    note.innerHTML = '<span>Judge: </span>'; note.appendChild(document.createTextNode(r.note));
+    note.textContent = '';
+    if (r.skills) {
+      const sk = document.createElement('div'); sk.className = 'skills mono';
+      sk.textContent = SKILLS.map(([k, label]) => `${label} ${r.skills[k]}`).join(' · ');
+      note.appendChild(sk);
+    }
+    const jl = document.createElement('span'); jl.textContent = 'Judge: ';
+    note.append(jl, document.createTextNode(r.note));
   });
 
   (failed || []).forEach((f) => {

@@ -43,5 +43,8 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 - Each round draws its models at random from the pool; a model that fails is replaced by another.
 - "I don't know" skips answering: the models answer, the judge scores them, and the player reads the
   answers. Every result also shows what a strong answer covers (the question's rubric).
+- The judge also scores three skills per answer (diagnosis, fix, judgment). "Your profile" turns the
+  rounds saved in the browser into averages by skill and topic and a win rate against each model and
+  model size. Skipped and flagged rounds are not counted. It is per browser; there are no accounts.
 - Progress is streamed to the browser as newline-delimited JSON.
 - `public/index.html` is the whole frontend.

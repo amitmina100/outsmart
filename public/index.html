@@ -313,6 +313,9 @@
   .ch-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-bottom: 14px; }
   .ch-bar[hidden] { display: none; }
   .ch-go { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+  .ch-go, .ch-go:hover { background: var(--friend); color: #fff; }
+  .ch-go:hover { filter: brightness(1.08); }
+  @media (prefers-color-scheme: dark) { .ch-go, .ch-go:hover { color: #1b1a18; } }
   .ch-go[hidden] { display: none; }
   .ch-bar .ch-msg { margin: 0; text-align: right; }
   .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }

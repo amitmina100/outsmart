@@ -310,7 +310,12 @@
   .after { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .after-btns { display: flex; gap: 10px; align-items: center; }
   .after-btns .mic { height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
-  .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .ch-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-bottom: 14px; }
+  .ch-bar[hidden] { display: none; }
+  .ch-go { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+  .ch-go[hidden] { display: none; }
+  .ch-bar .ch-msg { margin: 0; text-align: right; }
+  .ch-row, .ch-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-2); }
   .ch-row input, .ch-join input { height: 30px; width: 180px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
   .ch-link span { padding: 5px 10px; border-radius: 8px; background: var(--hover); font-size: 12.5px; color: var(--text); max-width: min(520px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ch-msg { margin: 0; font-size: 13px; color: var(--text-2); }
@@ -485,6 +490,20 @@
         </div>
         <div class="topics topics-top" id="topicsTop" role="group" aria-label="Choose topics"></div>
 
+        <div class="ch-bar" id="chBar" hidden>
+          <button type="button" class="send ch-go" id="challengeBtn" hidden>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.3 0l2-2a3 3 0 0 0-4.3-4.3l-.7.7M9.2 6.8a3 3 0 0 0-4.3 0l-2 2a3 3 0 0 0 4.3 4.3l.7-.7"/></svg>
+            Challenge a friend
+          </button>
+          <div class="ch-row" id="chRow" hidden>
+            <label for="chName">Your name, shown to friends</label>
+            <input id="chName" maxlength="24" placeholder="Your name" autocomplete="nickname">
+            <button type="button" class="ask-btn" id="chCreate">Create link</button>
+          </div>
+          <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
+          <p class="ch-msg" id="chMsg" hidden></p>
+        </div>
+
         <div class="prompt-row">
           <div class="bubble" id="bubble">
             <div class="ctx" id="ctx" hidden>
@@ -553,15 +572,7 @@
         </div>
       </form>
       <div class="after" id="after" hidden>
-        <div class="ch-row" id="chRow" hidden>
-          <label for="chName">Your name, shown to friends</label>
-          <input id="chName" maxlength="24" placeholder="Your name" autocomplete="nickname">
-          <button type="button" class="ask-btn" id="chCreate">Create link</button>
-        </div>
-        <div class="ch-link" id="chLinkRow" hidden><span class="mono" id="chLink"></span><button type="button" class="ask-btn" id="chCopy">Copy link</button></div>
-        <p class="ch-msg" id="chMsg" hidden></p>
         <div class="after-btns">
-          <button type="button" class="mic" id="challengeBtn" hidden>Challenge a friend</button>
           <button class="send" id="again">Next question</button>
         </div>
       </div>
@@ -784,7 +795,7 @@ function drawQuestion(q, action, locked) {
 function mode(m) { // 'ask' | 'wait' | 'done'
   $('hint').hidden = m !== 'ask';
   $('form').hidden = m !== 'ask';
-  $('after').hidden = m !== 'done';
+  $('after').hidden = m !== 'done'; $('chBar').hidden = m !== 'done';
   $('panels').hidden = m === 'ask';
   $('verdict').hidden = m !== 'done';
   if (m !== 'done') $('flag').hidden = true;

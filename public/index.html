@@ -39,7 +39,7 @@
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible, a:focus-visible, .bar-row:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
 
-  .app { display: grid; grid-template-columns: 232px 1fr; height: 100%; }
+  .app { display: grid; grid-template-columns: 264px 1fr; height: 100%; }
 
   /* sidebar */
   .side { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; padding: 14px 10px; }
@@ -115,9 +115,13 @@
   .ord .moves button { width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent; font-size: 10px; line-height: 1; color: var(--text-2); }
   .ord .moves button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   .ord .moves button:disabled { opacity: 0.3; cursor: default; }
-  .topics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-  .topics span { font-size: 12px; color: var(--text-3); margin-right: 2px; }
-  .chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .topics { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+  .topics-top { display: none; padding: 0; margin-bottom: 16px; }
+  .side-label.row { display: flex; align-items: baseline; gap: 6px; }
+  .side-label.row i { font-style: normal; text-transform: none; letter-spacing: 0; }
+  .side-label.row button { margin-left: auto; background: none; border: 0; padding: 0; font-size: 11px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-transform: none; letter-spacing: 0; }
+  .topics-help { font-size: 11.5px; color: var(--text-3); padding: 8px 8px 0; margin: 0; line-height: 1.4; }
+  .chip { height: 27px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
   .chip:hover { background: var(--hover); color: var(--text); }
   .chip[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
   .chip small { opacity: .6; font-size: 11px; margin-left: 4px; }
@@ -250,6 +254,8 @@
   @media (max-width: 820px) {
     .app { grid-template-columns: 1fr; }
     .side { display: none; }
+    .topics-top { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 0 16px 2px; scrollbar-width: none; }
+    .topics-top .chip { flex: none; }
     .topbar .brand { display: flex; }
     .top-title { display: none; }
     .topbar { justify-content: space-between; padding: 12px 16px; }
@@ -292,6 +298,9 @@
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 13.5V9M6.2 13.5V5M9.8 13.5V7.5M13.5 13.5V2.5"/></svg>
       Your profile
     </button>
+    <div class="side-label row">Topics <i id="topicsNote"></i><button type="button" id="topicsClear" hidden>All topics</button></div>
+    <div class="topics" id="topics" role="group" aria-label="Choose topics"></div>
+    <p class="topics-help" id="topicsHelp"></p>
     <div class="side-label">Your rounds</div>
     <div class="history" id="history"></div>
     <div class="lineup" id="lineup"></div>
@@ -338,7 +347,7 @@
       <div class="thread" id="thread">
         <div class="banner" id="demoBanner" hidden>Demo mode: no OpenRouter key is set, so model answers and scores are simulated.</div>
 
-        <div class="topics" id="topics" role="group" aria-label="Choose a topic"></div>
+        <div class="topics topics-top" id="topicsTop" role="group" aria-label="Choose topics"></div>
 
         <div class="prompt-row">
           <div class="bubble" id="bubble">
@@ -596,7 +605,6 @@ function drawQuestion(q, action, locked) {
 }
 function mode(m) { // 'ask' | 'wait' | 'done'
   $('hint').hidden = m !== 'ask';
-  $('topics').hidden = m === 'wait';
   $('form').hidden = m !== 'ask';
   $('after').hidden = m !== 'done';
   $('panels').hidden = m === 'ask';
@@ -768,35 +776,47 @@ $('profileBtn').onclick = drawProfile;
 $('profileBtnTop').onclick = drawProfile;
 $('pfClear').onclick = () => { if (confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) { store.save([]); drawProfile(); } };
 
-// The chosen topic is remembered in this browser; '' means all topics.
-let topic = ''; try { topic = localStorage.getItem('outsmart.topic') || ''; } catch {}
-function drawTopics(topics, total) {
-  const box = $('topics'); box.textContent = '';
-  const label = document.createElement('span'); label.textContent = 'Topic'; box.appendChild(label);
-  if (topic && !topics.some((t) => t.name === topic)) topic = ''; // saved topic no longer exists
-  [{ name: '', label: 'All topics', count: total }, ...topics.map((t) => ({ ...t, label: t.name }))].forEach((t) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(t.name === topic));
-    b.textContent = t.label;
-    const n = document.createElement('small'); n.textContent = t.count; b.appendChild(n);
-    b.onclick = () => {
-      if (t.name === topic) return;
-      topic = t.name; try { localStorage.setItem('outsmart.topic', topic); } catch {}
-      loadQuestion();
-    };
-    box.appendChild(b);
+// Chosen keywords are remembered in this browser; none chosen means every topic.
+let picked = []; try { picked = JSON.parse(localStorage.getItem('outsmart.topics') || '[]'); } catch {}
+let allTopics = [];
+$('topicsClear').onclick = () => toggleTopic(null);
+function drawTopics(topics) {
+  if (topics) allTopics = topics;
+  picked = picked.filter((name) => allTopics.some((t) => t.name === name)); // drop keywords that no longer exist
+  ['topics', 'topicsTop'].forEach((id) => {
+    const box = $(id); box.textContent = '';
+    allTopics.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(picked.includes(t.name)));
+      b.textContent = t.name;
+      const n = document.createElement('small'); n.textContent = t.count; b.appendChild(n);
+      b.onclick = () => toggleTopic(t.name);
+      box.appendChild(b);
+    });
   });
+  $('topicsNote').textContent = picked.length ? picked.length + ' on' : 'all on';
+  $('topicsClear').hidden = !picked.length;
+  $('topicsHelp').textContent = picked.length ? 'Questions come only from the highlighted topics.' : 'Click topics to narrow your questions.';
+}
+function toggleTopic(name) {
+  picked = name === null ? [] : picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name];
+  try { localStorage.setItem('outsmart.topics', JSON.stringify(picked)); } catch {}
+  drawTopics();
+  // If an unanswered question is on screen and no longer fits, swap it; otherwise it applies from the next one.
+  const asking = !$('form').hidden && !$('thread').hidden;
+  const fits = !picked.length || (current && (current.tags || []).some((t) => picked.includes(t)));
+  if (asking && !fits) loadQuestion();
 }
 
 async function loadQuestion() {
   setView('play');
   const qs = new URLSearchParams();
   if (current) qs.set('exclude', current.id);
-  if (topic) qs.set('topic', topic);
+  if (picked.length) qs.set('topics', picked.join(','));
   const seen = [...new Set(store.load().map((r) => r.question.id))];
   if (seen.length) qs.set('seen', seen.join(','));
   const q = await (await fetch('/api/question?' + qs)).json();
-  drawTopics(q.topics, q.total);
+  drawTopics(q.topics);
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);
@@ -967,7 +987,6 @@ function fail(msg) {
 
 function showRound(r) {
   setView('play');
-  $('topics').hidden = false;
   viewingId = r.id;
   drawQuestion(r.question, r.action, true);
   $('askError').hidden = true;

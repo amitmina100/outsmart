@@ -395,23 +395,23 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
   if (req.method === 'GET' && url.pathname === '/api/question') {
-    // ?topic= limits the draw to one category; ?seen= lists question ids the player has already had,
+    // ?topics=a,b limits the draw to questions carrying any of those keywords; ?seen= lists question ids the player has already had,
     // so unseen questions come first; ?exclude= avoids repeating the one on screen.
     const exclude = url.searchParams.get('exclude');
-    const topic = url.searchParams.get('topic');
+    const wanted = (url.searchParams.get('topics') || '').split(',').filter(Boolean);
     const seen = new Set((url.searchParams.get('seen') || '').split(',').filter(Boolean));
-    const inTopic = QUESTIONS.filter((q) => q.category === topic);
+    const inTopic = QUESTIONS.filter((q) => (q.tags || []).some((t) => wanted.includes(t)));
     const base = inTopic.length ? inTopic : QUESTIONS;
     const fresh = base.filter((q) => q.id !== exclude && !seen.has(q.id));
     const others = base.filter((q) => q.id !== exclude);
     const pool = fresh.length ? fresh : others.length ? others : base;
     const q = pool[Math.floor(Math.random() * pool.length)];
-    const topics = [...new Set(QUESTIONS.map((x) => x.category))].map((name) => ({
-      name, count: QUESTIONS.filter((x) => x.category === name).length,
+    const topics = [...new Set(QUESTIONS.flatMap((x) => x.tags || []))].map((name) => ({
+      name, count: QUESTIONS.filter((x) => (x.tags || []).includes(name)).length,
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      id: q.id, text: q.text, category: q.category, context: q.context || null, interactive: q.interactive || null, demo: DEMO,
+      id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null, demo: DEMO,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));

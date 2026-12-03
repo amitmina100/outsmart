@@ -36,5 +36,8 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 - Each human answer also gets an authenticity check: the browser reports how much was pasted and how
   fast the text appeared, and the judge model separately estimates whether it reads as AI-written.
   A flagged round is marked as not counting; the scores are left alone. Both signals are heuristics.
+- Answers can be dictated with the Speak button, which uses the browser's built-in speech recognition
+  (Chrome, Edge, Safari; not Firefox). The page must be served from `localhost` or over HTTPS for the
+  microphone to work.
 - Progress is streamed to the browser as newline-delimited JSON.
 - `public/index.html` is the whole frontend.

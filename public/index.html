@@ -146,6 +146,13 @@
   .send { height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--btn-bg); color: var(--btn-text); font-size: 13px; font-weight: 500; white-space: nowrap; }
   .send:hover { opacity: .85; }
   .send:disabled { opacity: .3; cursor: not-allowed; }
+  .composer-right { display: flex; align-items: center; gap: 8px; flex: none; }
+  .mic { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; font-size: 13px; white-space: nowrap; }
+  .mic:hover { background: var(--hover); }
+  .mic.on { border-color: var(--error); color: var(--error); }
+  .mic.on svg { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .mic.on svg { animation: none; } }
   .after { max-width: 800px; margin: 0 auto; display: flex; justify-content: center; }
   .after .send { height: 42px; padding: 0 20px; font-size: 14px; border-radius: 10px; }
   .error { max-width: 800px; margin: 0 auto 8px; color: var(--error); font-size: 14px; }
@@ -236,13 +243,19 @@
       <p class="error" id="askError" hidden></p>
       <form class="composer" id="form">
         <label for="answer" hidden>Your answer</label>
-        <textarea id="answer" maxlength="1500" rows="2" placeholder="Type your answer…" required></textarea>
+        <textarea id="answer" maxlength="1500" rows="2" placeholder="Type your answer, or press Speak…" required></textarea>
         <div class="composer-bar">
           <div class="composer-left">
             <span class="mono" id="count">0 / 1500</span>
             <button type="button" class="link-btn" id="skip">Different question</button>
           </div>
-          <button type="submit" class="send" id="submit" disabled>Submit answer</button>
+          <div class="composer-right">
+            <button type="button" class="mic" id="mic" aria-pressed="false" title="Answer by voice" hidden>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="5.6" y="1.6" width="4.8" height="8" rx="2.4"/><path d="M3 7.6a5 5 0 0 0 10 0M8 12.6v2"/></svg>
+              <span id="micLabel">Speak</span>
+            </button>
+            <button type="submit" class="send" id="submit" disabled>Submit answer</button>
+          </div>
         </div>
       </form>
       <div class="after" id="after" hidden><button class="send" id="again">Next question</button></div>
@@ -322,7 +335,8 @@ async function loadQuestion() {
     l.append(b, s);
   });
   $('answer').value = ''; updateCount();
-  typing = { pasted: 0, start: 0 };
+  stopVoice();
+  typing = { pasted: 0, dictated: 0, start: 0 };
   $('askError').hidden = true;
   mode('ask'); drawHistory();
   $('scroll').scrollTop = 0;
@@ -338,13 +352,52 @@ function updateCount() {
 $('answer').addEventListener('input', updateCount);
 
 // How the answer was produced: sent with the answer so pasted text can be flagged.
-let typing = { pasted: 0, start: 0 };
+let typing = { pasted: 0, dictated: 0, start: 0 };
 $('answer').addEventListener('input', () => { if (!typing.start) typing.start = Date.now(); });
 $('answer').addEventListener('paste', (e) => { typing.pasted += (e.clipboardData?.getData('text') || '').length; });
 $('answer').addEventListener('drop', (e) => { typing.pasted += (e.dataTransfer?.getData('text') || '').length; });
 $('answer').addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !$('submit').disabled) $('form').requestSubmit();
 });
+/* ---------- voice input (browser speech recognition) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopVoice() { if (rec) { try { rec.stop(); } catch {} } }
+function micState(on) {
+  $('mic').classList.toggle('on', on);
+  $('mic').setAttribute('aria-pressed', String(on));
+  $('micLabel').textContent = on ? 'Listening… tap to stop' : 'Speak';
+}
+if (SR) {
+  $('mic').hidden = false;
+  $('mic').onclick = () => {
+    if (rec) return stopVoice();
+    const a = $('answer');
+    const base = a.value && !/\s$/.test(a.value) ? a.value + ' ' : a.value; // text already there
+    let finalText = '';
+    rec = new SR();
+    rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+    rec.onstart = () => { micState(true); $('askError').hidden = true; if (!typing.start) typing.start = Date.now(); };
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) { finalText += t; typing.dictated += t.length; } else interim += t;
+      }
+      a.value = (base + finalText + interim).slice(0, 1500);
+      updateCount(); a.scrollTop = a.scrollHeight;
+    };
+    rec.onerror = (e) => {
+      const msg = { 'not-allowed': 'Microphone access is blocked. Allow it in the browser address bar, then try again.',
+        'service-not-allowed': 'Microphone access is blocked. Allow it in the browser address bar, then try again.',
+        'audio-capture': 'No microphone was found.', network: 'Voice input needs an internet connection.' }[e.error];
+      if (msg) { $('askError').textContent = msg; $('askError').hidden = false; }
+    };
+    rec.onend = () => { rec = null; micState(false); a.value = (base + finalText).slice(0, 1500); updateCount(); };
+    try { rec.start(); } catch { rec = null; }
+  };
+}
+
 $('skip').onclick = loadQuestion;
 $('again').onclick = loadQuestion;
 $('newBtn').onclick = loadQuestion;
@@ -373,6 +426,7 @@ function setBody(p, text, cls) {
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  stopVoice();
   const answer = $('answer').value.trim();
   if (!answer) return;
   $('panels').textContent = '';
@@ -384,7 +438,7 @@ $('form').addEventListener('submit', async (e) => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         questionId: current.id, answer,
-        telemetry: { pasted: typing.pasted, ms: typing.start ? Date.now() - typing.start : 0 },
+        telemetry: { pasted: typing.pasted, dictated: typing.dictated, ms: typing.start ? Date.now() - typing.start : 0 },
       }),
     });
     const reader = res.body.getReader();

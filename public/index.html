@@ -58,8 +58,13 @@
   .history .empty { font-size: 13px; color: var(--text-3); padding: 4px 8px; }
   .lineup { flex: none; margin-top: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; color: var(--text-2); line-height: 1.7; }
   .lineup b { display: block; font-weight: 500; color: var(--text-3); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
-  .lineup b + span { display: block; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .lineup > span { display: block; margin-bottom: 8px; overflow-wrap: anywhere; }
   .lineup span:last-child { margin-bottom: 0; }
+  .pool { list-style: none; margin: 2px 0 8px; padding: 0; }
+  .pool li { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; border-bottom: 1px dashed var(--border); }
+  .pool li:last-child { border-bottom: 0; }
+  .pool span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pool i { flex: none; font-style: normal; color: var(--text-3); }
 
   /* main column */
   .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -1172,11 +1177,16 @@ async function loadQuestion() {
   drawQuestion(q);
   $('demoBanner').hidden = !q.demo;
   const l = $('lineup'); l.textContent = '';
-  [['Each round', `You vs ${q.perRound} models picked at random`], ['Model pool (' + q.pool.length + ')', q.pool.map((m) => m.name).join(' · ')], ['Judge', q.judge]].forEach(([k, v]) => {
-    const b = document.createElement('b'); b.textContent = k;
-    const s = document.createElement('span'); s.className = 'mono'; s.textContent = v;
-    l.append(b, s);
+  const head = (k) => { const h = document.createElement('b'); h.textContent = k; return h; };
+  const line = (v) => { const x = document.createElement('span'); x.className = 'mono'; x.textContent = v; return x; };
+  // One model per row, smallest first, with its size on the right.
+  const pool = document.createElement('ul'); pool.className = 'pool mono';
+  [...q.pool].sort((x, y) => (x.size || 999) - (y.size || 999) || x.name.localeCompare(y.name)).forEach((m) => {
+    const li = document.createElement('li'), n = document.createElement('span'), z = document.createElement('i');
+    n.textContent = m.name; n.title = m.name; z.textContent = m.size ? m.size + 'B' : '';
+    li.append(n, z); pool.appendChild(li);
   });
+  l.append(head('Each round'), line(`You vs ${q.perRound} models picked at random`), head('Model pool (' + q.pool.length + ')'), pool, head('Judge'), line(q.judge));
   challenge = null; drawChallengeBanner();
   resetComposer(); drawChallengeControls(target());
 }

@@ -639,7 +639,7 @@ function inviteEmail(by, question, link) {
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#faf9f6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f6;padding:32px 16px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e1d8;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1b1a18;">
-<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;">&#9650; Unturing</td></tr>
+<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;"><span style="font-family:Menlo,Consolas,monospace;font-weight:700;">[&nbsp;]</span><span style="color:#b4530a;font-size:13px;vertical-align:top;">&#9679;</span>&nbsp; Unturing</td></tr>
 <tr><td style="padding:18px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;">${esc(by)} challenged you.</td></tr>
 <tr><td style="padding:14px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Unturing asks one scenario question about building AI agents. You answer in your own words, small AI models answer the same question, and a judge scores everyone blind.</td></tr>
 <tr><td style="padding:12px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Answer the same question ${esc(by)} got and see who ranks higher: you, ${esc(by)} or the machines.</td></tr>
@@ -764,6 +764,10 @@ async function handler(req, res) {
     return res.end();
   }
 
+  if (req.method === 'GET' && url.pathname === '/favicon.svg') {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'favicon.svg')).pipe(res);
+  }
   if (req.method === 'GET' && url.pathname === '/privacy.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(__dirname, 'public', 'privacy.html')).pipe(res);

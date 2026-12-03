@@ -21,6 +21,7 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 | `OPENROUTER_API_KEY` | none | All model calls go through OpenRouter |
 | `CONTESTANT_MODELS` | `qwen/qwen3.5-9b,qwen/qwen3.8-27b` | Comma-separated OpenRouter model IDs |
 | `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | Model that scores the answers |
+| `CONTESTANT_REASONING` | off | Set to `on` to let contestant models think before answering (slower, and small models sometimes return nothing) |
 | `PORT` | `3000` | |
 
 ## How it works

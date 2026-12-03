@@ -12,13 +12,14 @@ const DEMO = !API_KEY;
 const CONTESTANTS = (process.env.CONTESTANT_MODELS || 'qwen/qwen3.5-9b,qwen/qwen3.8-27b')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const JUDGE = process.env.JUDGE_MODEL || 'anthropic/claude-sonnet-5.5';
+const REASONING = process.env.CONTESTANT_REASONING === 'on';
 const MAX_ANSWER_CHARS = 1500;
 
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
 
 const prettyName = (id) => id.split('/').pop().replace(/:.*$/, '');
 
-async function chat(model, messages, { maxTokens = 2500, temperature = 0.7 } = {}) {
+async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extra = {} } = {}) {
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -26,7 +27,7 @@ async function chat(model, messages, { maxTokens = 2500, temperature = 0.7 } = {
       'Content-Type': 'application/json',
       'X-Title': 'Outsmart',
     },
-    body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature }),
+    body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, ...extra }),
     signal: AbortSignal.timeout(60_000),
   });
   const body = await res.json().catch(() => ({}));
@@ -53,16 +54,58 @@ async function askContestant(model, question) {
     },
     { role: 'user', content: fullQuestion(question) },
   ];
-  // Small reasoning models occasionally return an empty answer; one retry fixes most of those.
+  // Small reasoning models can spend their whole token budget on hidden thinking and return nothing,
+  // so thinking is off by default (CONTESTANT_REASONING=on enables it). If the first call fails, the
+  // retry flips the setting, which covers both runaway thinking and providers that reject the option.
+  const off = { reasoning: { enabled: false } };
+  const [first, second] = REASONING ? [{}, off] : [off, {}];
   try {
-    return await chat(model, messages);
+    return await chat(model, messages, { extra: first });
   } catch (err) {
     console.error(`retrying after: ${err.message}`);
-    return chat(model, messages);
+    return chat(model, messages, { extra: second });
   }
 }
 
 // Blind judging: responses are shuffled and labelled A/B/C; the judge never learns who wrote what.
+const VERDICT_FORMAT = {
+  type: 'json_schema',
+  json_schema: {
+    name: 'verdict',
+    strict: true,
+    schema: {
+      type: 'object',
+      properties: {
+        scores: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { id: { type: 'string' }, score: { type: 'integer' }, note: { type: 'string' } },
+            required: ['id', 'score', 'note'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['scores'],
+      additionalProperties: false,
+    },
+  },
+};
+
+// Parse the judge's reply. Tolerates text around the JSON and unquoted ids such as {"id":B,...}.
+function readVerdict(raw, entries, letters) {
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('no JSON in reply');
+  const repaired = match[0].replace(/("id"\s*:\s*)([A-Za-z])(\s*[,}])/g, '$1"$2"$3');
+  const parsed = JSON.parse(repaired);
+  return entries.map((e, i) => {
+    const s = (parsed.scores || []).find((x) => String(x.id).trim().toUpperCase() === letters[i]);
+    const score = Number(s && s.score);
+    if (!s || !Number.isFinite(score)) throw new Error(`no score for response ${letters[i]}`);
+    return { ...e, score: Math.max(0, Math.min(100, Math.round(score))), note: String(s.note || '') };
+  });
+}
+
 async function judge(question, entries) {
   const letters = entries.map((_, i) => String.fromCharCode(65 + i));
   const blocks = entries
@@ -88,15 +131,20 @@ Reply with JSON only, in exactly this shape:
 {"scores":[{"id":"A","score":0,"note":"one sentence on why"}]}
 Include one entry for each of: ${letters.join(', ')}.`;
 
-  const raw = await chat(JUDGE, [{ role: 'user', content: prompt }], { maxTokens: 700, temperature: 0 });
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error('Judge did not return JSON');
-  const parsed = JSON.parse(match[0]);
-  return entries.map((e, i) => {
-    const s = (parsed.scores || []).find((x) => x.id === letters[i]);
-    if (!s || typeof s.score !== 'number') throw new Error('Judge skipped a response');
-    return { ...e, score: Math.max(0, Math.min(100, Math.round(s.score))), note: String(s.note || '') };
-  });
+  // First attempt asks the API to enforce the JSON shape; the second is a plain retry in case the
+  // provider rejects that option. Either way the reply is parsed leniently and fully validated.
+  const attempts = [{ response_format: VERDICT_FORMAT }, {}];
+  let lastError;
+  for (const extra of attempts) {
+    try {
+      const raw = await chat(JUDGE, [{ role: 'user', content: prompt }], { maxTokens: 700, temperature: 0, extra });
+      return readVerdict(raw, entries, letters);
+    } catch (err) {
+      lastError = err;
+      console.error(`judge attempt failed: ${err.message}`);
+    }
+  }
+  throw new Error(`The judge did not return a usable verdict (${lastError.message}). Please submit again.`);
 }
 
 function shuffle(arr) {
@@ -209,7 +257,9 @@ const server = http.createServer(async (req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, () => {
+if (require.main === module) server.listen(PORT, () => {
   console.log(`Outsmart running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
   console.log(`Contestants: ${CONTESTANTS.join(', ')}  |  Judge: ${JUDGE}`);
 });
+
+module.exports = { readVerdict };

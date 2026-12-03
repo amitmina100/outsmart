@@ -964,7 +964,7 @@ let canSync = false, syncing = null;
 const playerCode = () => { try { return localStorage.getItem('outsmart.code') || ''; } catch { return ''; } };
 const post = async (url, body) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
 function drawCode() {
-  $('codeCard').hidden = !canSync;
+  $('codeCard').hidden = !canSync || !!signedIn(); // signed-in players do not need the code
   $('codeVal').textContent = playerCode() || '…';
   const u = signedIn();
   $('saveNote').textContent = u ? 'Signed in as ' + u.name : canSync ? 'Saved to your profile' + (playerCode() ? ' · code ' + playerCode() : '') : 'History is saved in this browser only';

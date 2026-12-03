@@ -46,5 +46,7 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 - The judge also scores three skills per answer (diagnosis, fix, judgment). "Your profile" turns the
   rounds saved in the browser into averages by skill and topic and a win rate against each model and
   model size. Skipped and flagged rounds are not counted. It is per browser; there are no accounts.
+- Players can pick a topic. Topics come from each question's `category`, so a new category in
+  `questions.json` appears as a new chip. Questions the player has not had yet are served first.
 - Progress is streamed to the browser as newline-delimited JSON.
 - `public/index.html` is the whole frontend.

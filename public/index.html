@@ -79,6 +79,12 @@
   .ctx p { margin: 0; color: var(--text-2); }
   .ctx a { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--text-2); text-underline-offset: 3px; }
   .exhibit { margin: 10px 0 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; line-height: 1.55; color: var(--text); overflow-x: auto; white-space: pre; tab-size: 2; }
+  .topics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .topics span { font-size: 12px; color: var(--text-3); margin-right: 2px; }
+  .chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .chip:hover { background: var(--hover); color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
+  .chip small { opacity: .6; font-size: 11px; margin-left: 4px; }
   .hint-row { text-align: center; color: var(--text-3); font-size: 14px; padding: 24px 0; }
 
   /* verdict + chart */
@@ -291,6 +297,8 @@
       <div class="thread" id="thread">
         <div class="banner" id="demoBanner" hidden>Demo mode: no OpenRouter key is set, so model answers and scores are simulated.</div>
 
+        <div class="topics" id="topics" role="group" aria-label="Choose a topic"></div>
+
         <div class="prompt-row">
           <div class="bubble">
             <div class="ctx" id="ctx" hidden>
@@ -384,7 +392,7 @@ function drawHistory() {
     const b = document.createElement('button');
     b.className = 'nav-btn' + (r.id === viewingId ? ' current' : '');
     b.innerHTML = '<span class="q"></span><span class="r mono"></span>';
-    b.children[0].textContent = (r.question.context ? r.question.context.title + ': ' : '') + r.question.text;
+    b.children[0].textContent = (r.question.context ? r.question.context.title.replace(/[.:]$/, '') + ': ' : '') + r.question.text;
     const rank = r.results.findIndex((x) => x.kind === 'human') + 1;
     b.children[1].textContent = !rank ? 'skipped' : r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
     b.title = r.question.text;
@@ -396,7 +404,7 @@ function drawHistory() {
 /* ---------- question ---------- */
 function drawQuestion(q) {
   $('category').textContent = q.category;
-  $('topTitle').textContent = (q.context ? q.context.title + ': ' : '') + q.text;
+  $('topTitle').textContent = (q.context ? q.context.title.replace(/[.:]$/, '') + ': ' : '') + q.text;
   $('question').textContent = q.text;
   const c = q.context;
   $('ctx').hidden = !c;
@@ -411,6 +419,7 @@ function drawQuestion(q) {
 }
 function mode(m) { // 'ask' | 'wait' | 'done'
   $('hint').hidden = m !== 'ask';
+  $('topics').hidden = m === 'wait';
   $('form').hidden = m !== 'ask';
   $('after').hidden = m !== 'done';
   $('panels').hidden = m === 'ask';
@@ -582,9 +591,35 @@ $('profileBtn').onclick = drawProfile;
 $('profileBtnTop').onclick = drawProfile;
 $('pfClear').onclick = () => { if (confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) { store.save([]); drawProfile(); } };
 
+// The chosen topic is remembered in this browser; '' means all topics.
+let topic = ''; try { topic = localStorage.getItem('outsmart.topic') || ''; } catch {}
+function drawTopics(topics, total) {
+  const box = $('topics'); box.textContent = '';
+  const label = document.createElement('span'); label.textContent = 'Topic'; box.appendChild(label);
+  if (topic && !topics.some((t) => t.name === topic)) topic = ''; // saved topic no longer exists
+  [{ name: '', label: 'All topics', count: total }, ...topics.map((t) => ({ ...t, label: t.name }))].forEach((t) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(t.name === topic));
+    b.textContent = t.label;
+    const n = document.createElement('small'); n.textContent = t.count; b.appendChild(n);
+    b.onclick = () => {
+      if (t.name === topic) return;
+      topic = t.name; try { localStorage.setItem('outsmart.topic', topic); } catch {}
+      loadQuestion();
+    };
+    box.appendChild(b);
+  });
+}
+
 async function loadQuestion() {
   setView('play');
-  const q = await (await fetch('/api/question' + (current ? '?exclude=' + current.id : ''))).json();
+  const qs = new URLSearchParams();
+  if (current) qs.set('exclude', current.id);
+  if (topic) qs.set('topic', topic);
+  const seen = [...new Set(store.load().map((r) => r.question.id))];
+  if (seen.length) qs.set('seen', seen.join(','));
+  const q = await (await fetch('/api/question?' + qs)).json();
+  drawTopics(q.topics, q.total);
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);
@@ -744,6 +779,7 @@ function fail(msg) {
 
 function showRound(r) {
   setView('play');
+  $('topics').hidden = false;
   viewingId = r.id;
   drawQuestion(r.question);
   $('askError').hidden = true;

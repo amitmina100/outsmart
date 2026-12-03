@@ -1,0 +1,62 @@
+[
+  {
+    "id": "bat-ball",
+    "category": "Logic",
+    "text": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost, and why do most people get this wrong?",
+    "rubric": "The ball costs 5 cents (bat $1.05). People answer 10 cents because the intuitive split of $1.10 into $1.00 and $0.10 feels right without checking that the difference would then be only 90 cents."
+  },
+  {
+    "id": "monty-hall",
+    "category": "Probability",
+    "text": "You pick one of three doors; one hides a car. The host, who knows where the car is, opens a different door showing a goat and offers you the chance to switch. Should you switch? Explain why in a way a sceptic would accept.",
+    "rubric": "Switch: it wins 2/3 of the time, staying wins 1/3. A convincing explanation notes that the host's choice is constrained by knowledge, so the initial 1/3 does not change, or uses the 100-doors analogy or enumerates cases."
+  },
+  {
+    "id": "survivorship",
+    "category": "Reasoning",
+    "text": "In WWII, analysts mapped bullet holes on returning bombers and proposed adding armour where the holes clustered. Why is that the wrong conclusion, and where should the armour go?",
+    "rubric": "Survivorship bias: the sample only includes planes that made it back, so holes show where a plane can be hit and survive. Armour should go where returning planes show no holes (engines, cockpit), since planes hit there did not return."
+  },
+  {
+    "id": "base-rate",
+    "category": "Probability",
+    "text": "A disease affects 1 in 1,000 people. A test catches every true case but has a 5% false-positive rate. You test positive. Roughly how likely is it that you have the disease, and why is it so low?",
+    "rubric": "About 2% (1 true positive versus roughly 50 false positives per 1,000 tested, so about 1 in 51). The explanation should invoke the base rate: the disease is rare, so false positives vastly outnumber true positives."
+  },
+  {
+    "id": "lily-pad",
+    "category": "Logic",
+    "text": "A patch of lily pads doubles in size every day and covers the whole lake on day 48. On which day did it cover half the lake, and what does this teach about exponential growth?",
+    "rubric": "Day 47. The lesson: with doubling, most of the growth happens at the very end, so things look small or manageable until just before they are not; linear intuition (day 24) fails."
+  },
+  {
+    "id": "correlation",
+    "category": "Reasoning",
+    "text": "A study finds that towns with more ice cream sales have more drownings. A councillor proposes banning ice cream near beaches. What is wrong with this reasoning, and what would you check before acting?",
+    "rubric": "Correlation is not causation; a confounder (hot weather / summer) drives both ice cream sales and swimming. Good answers name the confounder and suggest a check such as controlling for temperature or swimmer numbers."
+  },
+  {
+    "id": "explain-inflation",
+    "category": "Explain",
+    "text": "Explain to a curious 12-year-old why a government cannot simply print more money to make everyone rich.",
+    "rubric": "Money is a claim on goods, not wealth itself. Printing more without more goods means more money chasing the same stuff, so prices rise (inflation) and nobody is better off. Strong answers use a concrete, age-appropriate example and are accurate."
+  },
+  {
+    "id": "two-children",
+    "category": "Probability",
+    "text": "A family has two children and you learn that at least one of them is a girl. What is the probability that both are girls? Explain why the answer is not one half.",
+    "rubric": "1/3. Of the equally likely outcomes BB, BG, GB, GG, knowing at least one is a girl leaves BG, GB, GG, and only one has two girls. It is not 1/2 because we were not told which child is the girl."
+  },
+  {
+    "id": "sunk-cost",
+    "category": "Judgment",
+    "text": "A company has spent $9 million on a project that needs $1 million more to finish. A competitor just released a clearly better product for free. Should the company finish the project? Explain your reasoning.",
+    "rubric": "The $9M is a sunk cost and irrelevant. The decision depends only on whether the future $1M yields more than $1M of value given the free superior competitor, which is unlikely unless there is salvage value, a distinct niche or reusable assets. Strong answers name the sunk cost fallacy and consider the exceptions."
+  },
+  {
+    "id": "fermi-piano",
+    "category": "Estimation",
+    "text": "Roughly how many piano tuners work in a city of 3 million people? Show the chain of estimates you used.",
+    "rubric": "A plausible Fermi chain: households, share with pianos, tunings per year, tunings a tuner does per year. Sensible answers land roughly between 30 and 300. Clear, defensible assumptions matter more than the exact number."
+  }
+]

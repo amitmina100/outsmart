@@ -1,0 +1,33 @@
+# Outsmart
+
+Are you smarter than the machine? You answer a question, two small open-source models answer the
+same question, and an independent LLM judge scores all three blind. A ranked bar chart shows where
+you landed.
+
+## Run
+
+```bash
+OPENROUTER_API_KEY=sk-or-... node server.js
+```
+
+Then open http://localhost:3000. Needs Node 18+, no `npm install`.
+
+Without a key the app runs in demo mode with simulated answers and scores (flagged in the UI).
+
+## Configure
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `OPENROUTER_API_KEY` | none | All model calls go through OpenRouter |
+| `CONTESTANT_MODELS` | `qwen/qwen3.5-9b,qwen/qwen3.8-27b` | Comma-separated OpenRouter model IDs |
+| `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | Model that scores the answers |
+| `PORT` | `3000` | |
+
+## How it works
+
+- `questions.json` holds the question bank. Each question has a `rubric` that only the judge sees.
+- `POST /api/play` asks the contestants in parallel, then shuffles all answers, labels them A/B/C
+  and sends them to the judge, which returns a 0-100 score and a one-line note per answer.
+  The judge never learns which answer is the human's.
+- Progress is streamed to the browser as newline-delimited JSON.
+- `public/index.html` is the whole frontend.

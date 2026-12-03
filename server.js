@@ -426,19 +426,76 @@ async function play(body, send) {
   });
 }
 
-function readJson(req) {
+function readJson(req, limit = 20_000) {
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body); // already parsed by the host
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (c) => {
       data += c;
-      if (data.length > 20_000) reject(new Error('Request too large'));
+      if (data.length > limit) reject(new Error('Request too large'));
     });
     req.on('end', () => {
       try { resolve(JSON.parse(data || '{}')); } catch { reject(new Error('Invalid JSON')); }
     });
     req.on('error', reject);
   });
+}
+
+// ---- Saved profiles (optional). With an Upstash Redis database attached (Vercel: Storage > Upstash),
+// each player's rounds are kept under a private player code, so the profile follows them between
+// browsers and machines. Without the database the app keeps rounds in the browser only.
+const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const SYNC = !!(KV_URL && KV_TOKEN);
+const MAX_ROUNDS = 300;
+const CODE_RE = /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+
+async function kv(...command) {
+  const res = await fetch(KV_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(`Database error: ${data.error || res.status}`);
+  return data.result;
+}
+function newCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, so codes are easy to read out
+  const bytes = require('crypto').randomBytes(12);
+  const chars = [...bytes].map((b) => alphabet[b % 32]).join('');
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
+}
+// The browser sends the ids it already has plus any rounds it has not uploaded yet; the server stores
+// those and returns the rounds the browser is missing. With no code, a new player is created.
+async function sync(body) {
+  if (!SYNC) throw new Error('Saved profiles are not set up on this server');
+  let code = String(body.code || '').trim().toUpperCase();
+  if (!code) {
+    code = newCode();
+    await kv('SET', `player:${code}`, new Date().toISOString());
+  } else if (!CODE_RE.test(code) || !(await kv('EXISTS', `player:${code}`))) {
+    return { unknown: true };
+  }
+  const key = `rounds:${code}`;
+  if (body.clear === true) { await kv('DEL', key); return { code, missing: [], ids: [] }; }
+
+  const incoming = (Array.isArray(body.rounds) ? body.rounds : []).slice(0, 25)
+    .filter((r) => r && Number.isFinite(r.id) && Array.isArray(r.results) && r.question)
+    .map((r) => [String(r.id), JSON.stringify({ ...r, synced: undefined })])
+    .filter(([, json]) => json.length < 40_000);
+  if (incoming.length) await kv('HSET', key, ...incoming.flat());
+
+  let stored = (await kv('HKEYS', key)) || [];
+  if (stored.length > MAX_ROUNDS) { // keep the newest; ids are timestamps
+    const old = stored.sort((a, b) => Number(b) - Number(a)).slice(MAX_ROUNDS);
+    await kv('HDEL', key, ...old);
+    stored = stored.slice(0, MAX_ROUNDS);
+  }
+  const have = new Set((Array.isArray(body.ids) ? body.ids : []).map(String));
+  const want = stored.filter((id) => !have.has(id));
+  const missing = want.length ? (await kv('HMGET', key, ...want)).filter(Boolean).map((json) => JSON.parse(json)) : [];
+  return { code, missing, ids: stored.map(Number) }; // ids lets a browser drop rounds cleared elsewhere
 }
 
 // One handler for every route, used by the local server below and by the Vercel functions in api/.
@@ -462,10 +519,18 @@ async function handler(req, res) {
     }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null, demo: DEMO,
+      id: q.id, text: q.text, category: q.category, tags: q.tags || [], context: q.context || null, interactive: q.interactive || null, demo: DEMO, sync: SYNC,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
       pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/sync') {
+    let out, status = 200;
+    try { out = await sync(await readJson(req, 1_500_000)); }
+    catch (err) { console.error(err); status = 500; out = { error: err.message }; }
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(out));
   }
 
   if (req.method === 'POST' && url.pathname === '/api/play') {

@@ -196,6 +196,14 @@
   .panel-note { border-top: 1px solid var(--border); padding: 10px 14px; font-size: 13px; color: var(--text-2); }
   .panel-note span { color: var(--text-3); }
   .foot { text-align: center; font-size: 12px; color: var(--text-3); margin-top: 20px; }
+  .code-card { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 28px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--text-2); }
+  .code-card p { margin: 6px 0 0; line-height: 1.5; }
+  .code-label, .code-card label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  .code-val { font-size: 22px; letter-spacing: 0.06em; color: var(--text); margin-top: 4px; }
+  .code-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .code-card form div { display: flex; gap: 8px; margin-top: 6px; }
+  .code-card input { height: 30px; width: 170px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font-size: 13px; text-transform: uppercase; }
+  .code-msg { color: var(--error); }
   .banner { font-size: 13px; color: var(--text-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; margin-bottom: 20px; }
 
   /* profile */
@@ -283,6 +291,7 @@
     .prow { grid-template-columns: 96px 1fr auto; gap: 8px; }
     .chart-head { flex-wrap: wrap; }
     .pf-grid { grid-template-columns: 1fr; }
+    .code-card { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
     .repo { font-size: 11px; }
     .ln { grid-template-columns: 16px 24px 1fr; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 8px; }
@@ -356,6 +365,21 @@
         </div>
         <p class="pf-legend"><i></i> marks the average of the models you faced.</p>
         <p class="foot" id="pfFoot"></p>
+        <div class="code-card" id="codeCard" hidden>
+          <div>
+            <div class="code-label">Your player code</div>
+            <div class="code-val mono" id="codeVal">…</div>
+            <p>Your rounds are saved under this code. Enter it on another browser or machine to open this profile there. Keep it private: anyone with the code can see and add to your history.</p>
+          </div>
+          <div class="code-actions">
+            <button type="button" class="ask-btn" id="codeCopy">Copy code</button>
+            <form id="codeForm">
+              <label for="codeInput">Have a code from another device?</label>
+              <div><input class="mono" id="codeInput" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocomplete="off" spellcheck="false"><button type="submit" class="ask-btn">Load</button></div>
+              <p class="code-msg" id="codeMsg" hidden></p>
+            </form>
+          </div>
+        </div>
         <p class="foot"><button class="link-btn" id="pfClear">Clear my history</button></p>
       </div>
 
@@ -813,13 +837,67 @@ function drawProfile() {
       : `You are strongest at ${SKILL_HELP[best]} (${skillAvg[best]}) and weakest at ${SKILL_HELP[worst]} (${skillAvg[worst]}). You win ${pct(wins, duels.length)}% of head-to-heads.`;
   }
   $('pfInsight').textContent = insight;
-  $('pfFoot').textContent = `Based on ${rounds.length} round${rounds.length === 1 ? '' : 's'} saved in this browser. Not counted: ${skipped} skipped, ${flagged} flagged.`;
+  $('pfFoot').textContent = `Based on ${rounds.length} round${rounds.length === 1 ? '' : 's'} saved ${canSync ? 'to your profile' : 'in this browser'}. Not counted: ${skipped} skipped, ${flagged} flagged.`;
   setView('profile');
   $('scroll').scrollTop = 0;
 }
 $('profileBtn').onclick = drawProfile;
 $('profileBtnTop').onclick = drawProfile;
-$('pfClear').onclick = () => { if (confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) { store.save([]); drawProfile(); } };
+$('pfClear').onclick = async () => {
+  if (!confirm('Delete all saved rounds and reset your profile? This cannot be undone.')) return;
+  store.save([]);
+  if (canSync && playerCode()) { try { await post('/api/sync', { code: playerCode(), clear: true }); } catch {} }
+  drawProfile(); drawHistory();
+};
+
+/* ---------- saved profile: rounds follow the player code between browsers ---------- */
+let canSync = false, syncing = null;
+const playerCode = () => { try { return localStorage.getItem('outsmart.code') || ''; } catch { return ''; } };
+const post = async (url, body) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+function drawCode() {
+  $('codeCard').hidden = !canSync;
+  $('codeVal').textContent = playerCode() || '…';
+}
+// Upload rounds this browser has not sent yet and fetch the ones it is missing. `useCode` joins an existing profile.
+async function syncNow(useCode) {
+  if (!canSync) return null;
+  if (syncing) await syncing;
+  syncing = (async () => {
+    let code = useCode || playerCode();
+    const local = store.load();
+    const pending = local.filter((r) => useCode || !r.synced); // joining another profile brings this browser's rounds along
+    const chunks = []; for (let i = 0; i < pending.length; i += 15) chunks.push(pending.slice(i, i + 15));
+    if (!chunks.length) chunks.push([]);
+    let last;
+    for (const rounds of chunks) {
+      last = await post('/api/sync', { code, ids: local.map((r) => r.id), rounds });
+      if (last.unknown || last.error) return last;
+      code = last.code;
+    }
+    try { localStorage.setItem('outsmart.code', code); } catch {}
+    const onServer = new Set(last.ids);
+    const kept = local.filter((r) => onServer.has(r.id)); // rounds cleared on another device disappear here too
+    const merged = [...kept.map((r) => ({ ...r, synced: true })), ...last.missing.map((r) => ({ ...r, synced: true }))];
+    const fresh = store.load().filter((r) => !local.some((m) => m.id === r.id)); // rounds finished while syncing
+    store.save([...fresh, ...merged].sort((a, b) => b.id - a.id));
+    drawHistory(); drawCode();
+    if (!$('profile').hidden) drawProfile();
+    return last;
+  })().catch((err) => ({ error: err.message })).finally(() => { syncing = null; });
+  return syncing;
+}
+$('codeCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(playerCode()); $('codeCopy').textContent = 'Copied'; setTimeout(() => { $('codeCopy').textContent = 'Copy code'; }, 1500); } catch {}
+};
+$('codeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('codeInput').value.trim().toUpperCase();
+  const msg = $('codeMsg'); msg.hidden = true;
+  if (!code || code === playerCode()) return;
+  const res = await syncNow(code);
+  if (!res || res.unknown || res.error) { msg.textContent = res && res.error ? res.error : 'No profile was found with that code.'; msg.hidden = false; return; }
+  $('codeInput').value = '';
+});
 
 // Chosen keywords are remembered in this browser; none chosen means every topic.
 let picked = []; try { picked = JSON.parse(localStorage.getItem('outsmart.topics') || '[]'); } catch {}
@@ -862,6 +940,7 @@ async function loadQuestion() {
   if (seen.length) qs.set('seen', seen.join(','));
   const q = await (await fetch('/api/question?' + qs)).json();
   drawTopics(q.topics);
+  if (!canSync && q.sync) { canSync = true; drawCode(); syncNow(); }
   current = q; viewingId = null;
   lineup = { perRound: q.perRound, judge: q.judge, pool: q.pool };
   drawQuestion(q);
@@ -1022,7 +1101,7 @@ function handle(ev) {
   else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging the answers blind…'; $('status').hidden = false; }
   else if (ev.type === 'result') {
     const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null, skipped: !!ev.skipped, guide: ev.guide || '', action: pendingAction };
-    if (!ev.demo) { store.save([round, ...store.load()]); viewingId = round.id; }
+    if (!ev.demo) { store.save([round, ...store.load()]); viewingId = round.id; syncNow(); }
     render(round); drawHistory();
   } else if (ev.type === 'error') fail(ev.error);
 }

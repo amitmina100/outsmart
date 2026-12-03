@@ -22,6 +22,14 @@ Import the GitHub repository at vercel.com/new (framework preset "Other", no bui
 redeploys. A round must finish within the 60 seconds set in `vercel.json`. Anyone with the link plays
 on your OpenRouter credits, and rounds are still saved per browser.
 
+### Saved profiles (optional)
+
+In the Vercel project, open Storage, create an Upstash Redis database and connect it to the project,
+then redeploy. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (`UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` also work). Each browser then gets a player code, rounds are stored under
+it, and entering the code on another browser or machine opens the same profile. Without the database
+the app keeps rounds in the browser only. There are no passwords: the code is the key to the profile.
+
 ## Configure
 
 | Env var | Default | Purpose |

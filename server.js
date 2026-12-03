@@ -629,7 +629,7 @@ function siteOrigin(req) {
   const host = String(req.headers.host || 'localhost');
   return `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`;
 }
-function inviteEmail(by, question, link) {
+function inviteEmail(by, question, link, logo) {
   const topic = question ? question.category : 'AI agents';
   const subject = `${by} challenged you on Unturing`;
   const text = `${by} challenged you on Unturing.\n\nUnturing asks one scenario question about building AI agents (this one is on: ${topic}). `
@@ -639,7 +639,10 @@ function inviteEmail(by, question, link) {
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#faf9f6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f6;padding:32px 16px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e1d8;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1b1a18;">
-<tr><td style="padding:28px 32px 0;font-size:17px;font-weight:600;"><span style="font-family:Menlo,Consolas,monospace;font-weight:700;">[&nbsp;]</span><span style="color:#b4530a;font-size:13px;vertical-align:top;">&#9679;</span>&nbsp; Unturing</td></tr>
+<tr><td style="padding:28px 32px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle;padding-right:9px;line-height:0;"><img src="${esc(logo)}" width="26" height="26" alt="" style="display:block;border:0;"></td>
+<td style="vertical-align:middle;font-size:18px;font-weight:600;line-height:26px;color:#1b1a18;">Unturing</td>
+</tr></table></td></tr>
 <tr><td style="padding:18px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;">${esc(by)} challenged you.</td></tr>
 <tr><td style="padding:14px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Unturing asks one scenario question about building AI agents. You answer in your own words, small AI models answer the same question, and a judge scores everyone blind.</td></tr>
 <tr><td style="padding:12px 32px 0;font-size:15px;line-height:1.6;color:#4d4a44;">Answer the same question ${esc(by)} got and see who ranks higher: you, ${esc(by)} or the machines.</td></tr>
@@ -662,7 +665,7 @@ async function invite(body, code, origin) {
   const today = Number(await kv('INCR', dayKey));
   if (today === 1) await kv('EXPIRE', dayKey, 172800);
   if (today > INVITES_PER_DAY) throw new Error('You have reached today\'s limit for email invitations. Copy the link instead.');
-  const mail = inviteEmail(ch.by || 'A friend', QUESTIONS.find((q) => q.id === ch.questionId), `${origin}/?c=${body.id}`);
+  const mail = inviteEmail(ch.by || 'A friend', QUESTIONS.find((q) => q.id === ch.questionId), `${origin}/?c=${body.id}`, `${origin}/logo-email.png`);
   const res = await fetch(EMAIL_API, {
     method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: EMAIL_FROM, to: [email], ...mail }),
@@ -764,6 +767,10 @@ async function handler(req, res) {
     return res.end();
   }
 
+  if (req.method === 'GET' && url.pathname === '/logo-email.png') {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'logo-email.png')).pipe(res);
+  }
   if (req.method === 'GET' && url.pathname === '/favicon.svg') {
     res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
     return fs.createReadStream(path.join(__dirname, 'public', 'favicon.svg')).pipe(res);

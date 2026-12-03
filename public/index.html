@@ -114,6 +114,10 @@
   .tip.on { opacity: 1; }
   .tip b { font-weight: 600; }
 
+  .guide { border: 1px solid var(--border); border-left: 3px solid var(--text-3); border-radius: 10px; background: var(--panel); padding: 12px 16px; margin-bottom: 16px; }
+  .guide-label { font-size: 12px; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .guide p { margin: 0; font-size: 14px; color: var(--text-2); max-width: 110ch; }
+
   /* answer panels */
   .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; align-items: start; }
   .panel { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); min-width: 0; }
@@ -167,6 +171,13 @@
     .composer-wrap { padding: 0 12px 12px; }
     .bar-row, .axis { grid-template-columns: 16px 92px 1fr 30px; gap: 8px; }
     #count { display: none; }
+    .exhibit { font-size: 10.5px; padding: 10px; }
+    #micLabel { display: none; }
+    .mic, .send { padding: 0 10px; }
+    .composer-bar { padding: 8px 10px 10px; gap: 8px; flex-wrap: wrap; }
+    .composer-left { width: 100%; }
+    .composer-right { width: 100%; justify-content: flex-end; }
+    .lineup { display: none; }
   }
 </style>
 </head>
@@ -211,7 +222,7 @@
           </div>
         </div>
 
-        <div class="hint-row" id="hint">Answer below in a few sentences. Two AI models get the same prompt, and a judge scores all three without knowing who wrote what.</div>
+        <div class="hint-row" id="hint">Answer below in a few sentences. Two AI models get the same prompt, and a judge scores all the answers without knowing who wrote what. Not sure? Press “I don't know” to see how the models answer.</div>
 
         <div class="verdict" id="verdict" hidden>
           <h1 class="serif" id="verdictTitle"></h1>
@@ -234,6 +245,11 @@
           <div class="tip" id="tip" role="tooltip"></div>
         </div>
 
+        <div class="guide" id="guide" hidden>
+          <div class="guide-label mono">What a strong answer covers</div>
+          <p id="guideText"></p>
+        </div>
+
         <div class="panels" id="panels" hidden></div>
         <div class="foot" id="foot" hidden>Scored blind: the judge saw shuffled, unlabelled answers.</div>
       </div>
@@ -250,6 +266,7 @@
             <button type="button" class="link-btn" id="skip">Different question</button>
           </div>
           <div class="composer-right">
+            <button type="button" class="mic" id="dontKnow" title="Skip answering and see how the models did">I don't know</button>
             <button type="button" class="mic" id="mic" aria-pressed="false" title="Answer by voice" hidden>
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="5.6" y="1.6" width="4.8" height="8" rx="2.4"/><path d="M3 7.6a5 5 0 0 0 10 0M8 12.6v2"/></svg>
               <span id="micLabel">Speak</span>
@@ -267,7 +284,7 @@
 const $ = (id) => document.getElementById(id);
 const letter = (i) => String.fromCharCode(65 + i);
 let current = null;      // question being played
-let lineup = null;       // { contestants, judge }
+let lineup = null;       // { perRound, judge }
 let viewingId = null;    // id of the history round on screen, if any
 
 /* ---------- history (per browser) ---------- */
@@ -287,7 +304,7 @@ function drawHistory() {
     b.innerHTML = '<span class="q"></span><span class="r mono"></span>';
     b.children[0].textContent = (r.question.context ? r.question.context.title + ': ' : '') + r.question.text;
     const rank = r.results.findIndex((x) => x.kind === 'human') + 1;
-    b.children[1].textContent = r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
+    b.children[1].textContent = !rank ? 'skipped' : r.integrity && r.integrity.flagged ? 'flagged' : '#' + rank + ' · ' + r.results[rank - 1].score;
     b.title = r.question.text;
     b.onclick = () => showRound(r);
     box.appendChild(b);
@@ -318,6 +335,7 @@ function mode(m) { // 'ask' | 'wait' | 'done'
   $('verdict').hidden = m !== 'done';
   if (m !== 'done') $('flag').hidden = true;
   $('chart').hidden = m !== 'done';
+  if (m !== 'done') $('guide').hidden = true;
   $('foot').hidden = m !== 'done';
   if (m !== 'wait') $('status').hidden = true;
 }
@@ -325,11 +343,11 @@ function mode(m) { // 'ask' | 'wait' | 'done'
 async function loadQuestion() {
   const q = await (await fetch('/api/question' + (current ? '?exclude=' + current.id : ''))).json();
   current = q; viewingId = null;
-  lineup = { contestants: q.contestants, judge: q.judge };
+  lineup = { perRound: q.perRound, judge: q.judge };
   drawQuestion(q);
   $('demoBanner').hidden = !q.demo;
   const l = $('lineup'); l.textContent = '';
-  [['Contestants', 'You · ' + q.contestants.join(' · ')], ['Judge', q.judge]].forEach(([k, v]) => {
+  [['Each round', `You vs ${q.perRound} models picked at random`], ['Model pool (' + q.pool.length + ')', q.pool.join(' · ')], ['Judge', q.judge]].forEach(([k, v]) => {
     const b = document.createElement('b'); b.textContent = k;
     const s = document.createElement('span'); s.className = 'mono'; s.textContent = v;
     l.append(b, s);
@@ -424,19 +442,26 @@ function setBody(p, text, cls) {
   }
 }
 
-$('form').addEventListener('submit', async (e) => {
+$('form').addEventListener('submit', (e) => {
   e.preventDefault();
-  stopVoice();
   const answer = $('answer').value.trim();
-  if (!answer) return;
+  if (answer) play(answer);
+});
+$('dontKnow').onclick = () => play(null);
+
+// answer === null means "I don't know": no human entry, just watch and learn.
+async function play(answer) {
+  stopVoice();
+  const skip = answer === null;
+  $('askError').hidden = true;
   $('panels').textContent = '';
-  setBody(makePanel('you', 'You', true), answer);
-  lineup.contestants.forEach((_, i) => setBody(makePanel(letter(i), 'Assistant ' + letter(i)), 'Thinking…', 'thinking'));
+  if (!skip) setBody(makePanel('you', 'You', true), answer);
+  for (let i = 0; i < lineup.perRound; i++) setBody(makePanel(letter(i), 'Assistant ' + letter(i)), 'Thinking…', 'thinking');
   mode('wait');
   try {
     const res = await fetch('/api/play', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      body: JSON.stringify(skip ? { questionId: current.id, skip: true } : {
         questionId: current.id, answer,
         telemetry: { pasted: typing.pasted, dictated: typing.dictated, ms: typing.start ? Date.now() - typing.start : 0 },
       }),
@@ -456,14 +481,14 @@ $('form').addEventListener('submit', async (e) => {
       }
     }
   } catch (err) { fail(err.message); }
-});
+}
 
 function handle(ev) {
   if (ev.type === 'answered') setBody(panel(ev.slot), ev.answer);
   else if (ev.type === 'failed') setBody(panel(ev.slot), 'This model could not answer.', 'err');
-  else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging all answers blind…'; $('status').hidden = false; }
+  else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging the answers blind…'; $('status').hidden = false; }
   else if (ev.type === 'result') {
-    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null };
+    const round = { id: Date.now(), question: current, results: ev.results, judge: ev.judge, failed: ev.failed || [], integrity: ev.integrity || null, skipped: !!ev.skipped, guide: ev.guide || '' };
     if (!ev.demo) { store.save([round, ...store.load()]); viewingId = round.id; }
     render(round); drawHistory();
   } else if (ev.type === 'error') fail(ev.error);
@@ -483,19 +508,19 @@ function showRound(r) {
 }
 
 /* ---------- results ---------- */
-function render({ results, judge, failed, integrity }) {
+function render({ results, judge, failed, integrity, skipped, guide }) {
   const flagged = !!(integrity && integrity.flagged);
   const you = results.find((r) => r.kind === 'human');
   const machines = results.filter((r) => r.kind === 'model');
-  const beaten = machines.filter((m) => you.score > m.score).length;
-  const tied = machines.filter((m) => you.score === m.score).length;
+  const beaten = you ? machines.filter((m) => you.score > m.score).length : 0;
+  const tied = you ? machines.filter((m) => you.score === m.score).length : 0;
 
   let verdict;
   if (beaten === machines.length) verdict = machines.length > 1 ? 'You beat every machine.' : 'You beat the machine.';
   else if (beaten > 0) verdict = `You beat ${beaten} of ${machines.length} machines.`;
   else if (tied > 0) verdict = 'You tied with the machines.';
   else verdict = machines.length > 1 ? 'The machines win this round.' : 'The machine wins this round.';
-  $('verdictTitle').textContent = flagged ? 'This round is flagged.' : verdict;
+  $('verdictTitle').textContent = !you ? 'Here is how the machines answered.' : flagged ? 'This round is flagged.' : verdict;
   const flag = $('flag'); flag.hidden = !flagged;
   if (flagged) {
     $('flagList').textContent = '';
@@ -503,12 +528,15 @@ function render({ results, judge, failed, integrity }) {
   }
 
   const best = machines[0];
-  const gap = you.score - best.score;
+  const gap = you ? you.score - best.score : 0;
   $('verdictSub').textContent =
-    `You scored ${you.score}. The best machine, ${best.name}, scored ${best.score}` +
-    (gap === 0 ? '.' : gap > 0 ? `, ${gap} behind you.` : `, ${-gap} ahead of you.`) +
+    (!you
+      ? `You sat this one out. The best answer came from ${best.name}, with ${best.score} out of 100. Read the answers and the judge's notes below.`
+      : `You scored ${you.score}. The best machine, ${best.name}, scored ${best.score}` +
+        (gap === 0 ? '.' : gap > 0 ? `, ${gap} behind you.` : `, ${-gap} ahead of you.`)) +
     (failed && failed.length ? ` (${failed.length} model${failed.length > 1 ? 's' : ''} did not respond.)` : '');
   $('chartSub').textContent = 'out of 100 · judged by ' + judge;
+  $('guide').hidden = !guide; $('guideText').textContent = guide || '';
 
   // chart rows, ranked
   const bars = $('bars'); bars.textContent = '';
@@ -532,7 +560,7 @@ function render({ results, judge, failed, integrity }) {
   });
 
   // panels: reveal who was who, in the order they were shown (You, A, B)
-  const order = [you, ...machines.slice().sort((a, b) => a.slot.localeCompare(b.slot))];
+  const order = [...(you ? [you] : []), ...machines.slice().sort((a, b) => a.slot.localeCompare(b.slot))];
   order.forEach((r) => {
     const key = r.kind === 'human' ? 'you' : r.slot;
     const p = panel(key) || makePanel(key, '', r.kind === 'human');
@@ -546,7 +574,7 @@ function render({ results, judge, failed, integrity }) {
 
   (failed || []).forEach((f) => {
     const p = panel(f.slot) || makePanel(f.slot, '');
-    p.querySelector('.panel-name span').textContent = `Assistant ${f.slot} · ${f.name}`;
+    p.querySelector('.panel-name span').textContent = `Assistant ${f.slot}`;
     setBody(p, 'This model did not respond, so it was not scored.', 'err');
   });
 

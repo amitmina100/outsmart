@@ -9,8 +9,20 @@ const API_KEY = process.env.OPENROUTER_API_KEY || '';
 const DEMO = !API_KEY;
 
 // Contestants and judge are all routed through OpenRouter. Override with env vars.
-const CONTESTANTS = (process.env.CONTESTANT_MODELS || 'qwen/qwen3.5-9b,qwen/qwen3.8-27b')
-  .split(',').map((s) => s.trim()).filter(Boolean);
+// The pool of small models. Each round draws PER_ROUND of them at random.
+const POOL = (process.env.CONTESTANT_MODELS || [
+  'qwen/qwen3.5-9b',
+  'qwen/qwen3.8-27b',
+  'google/gemma-3-12b-it',
+  'google/gemma-4-31b-it',
+  'mistralai/ministral-8b-2512',
+  'mistralai/mistral-small-3.2-24b-instruct',
+  'microsoft/phi-4',
+  'ibm-granite/granite-4.2-8b',
+  'openai/gpt-oss-20b',
+  'nvidia/nemotron-3-nano-30b-a3b',
+].join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+const PER_ROUND = Math.max(1, Math.min(POOL.length, Number(process.env.CONTESTANTS_PER_ROUND) || 2));
 const JUDGE = process.env.JUDGE_MODEL || 'anthropic/claude-sonnet-5.5';
 const REASONING = process.env.CONTESTANT_REASONING === 'on';
 const MAX_ANSWER_CHARS = 1500;
@@ -229,36 +241,50 @@ async function integrityCheck(question, answer, telemetry) {
 
 async function play(body, send) {
   const question = QUESTIONS.find((q) => q.id === body.questionId);
-  const answer = String(body.answer || '').trim().slice(0, MAX_ANSWER_CHARS);
   if (!question) throw new Error('Unknown question');
-  if (!answer) throw new Error('Write an answer first');
+  const skipped = body.skip === true; // "I don't know": no human answer, just show how the models did
+  const answer = skipped ? '' : String(body.answer || '').trim().slice(0, MAX_ANSWER_CHARS);
+  if (!skipped && !answer) throw new Error('Write an answer first');
 
-  const entries = [{ kind: 'human', name: 'You', answer }];
+  const entries = skipped ? [] : [{ kind: 'human', name: 'You', answer }];
+  const integrityP = skipped ? null : integrityCheck(question, answer, body.telemetry); // runs alongside the models
+
+  // Draw this round's models at random. They appear to the player as "Assistant A/B" until scored.
+  // If a model fails, its slot takes the next one from the shuffled pool (up to 3 tries per slot).
+  const queue = shuffle(POOL);
   const failed = [];
-  const integrityP = integrityCheck(question, answer, body.telemetry); // runs alongside the models
   await Promise.all(
-    // Models are shown to the player as "Assistant A/B" in random order until the scores are in.
-    shuffle(CONTESTANTS).map(async (model, i) => {
-      const name = prettyName(model);
+    Array.from({ length: PER_ROUND }, async (_, i) => {
       const slot = String.fromCharCode(65 + i);
-      try {
-        const text = DEMO ? await demoContestant(model, i) : await askContestant(model, question);
-        entries.push({ kind: 'model', name, model, slot, answer: text });
-        send({ type: 'answered', slot, answer: text });
-      } catch (err) {
-        console.error(err.message);
-        failed.push({ slot, name });
-        send({ type: 'failed', slot });
+      for (let tries = 0; tries < 3 && queue.length; tries++) {
+        const model = queue.shift();
+        const name = prettyName(model);
+        try {
+          const text = DEMO ? await demoContestant(model, i) : await askContestant(model, question);
+          entries.push({ kind: 'model', name, model, slot, answer: text });
+          return send({ type: 'answered', slot, answer: text });
+        } catch (err) {
+          console.error(err.message);
+        }
       }
+      failed.push({ slot, name: 'No model' });
+      send({ type: 'failed', slot });
     })
   );
-  if (entries.length < 2) throw new Error('No model could answer. Check the model IDs and your OpenRouter key.');
+  if (!entries.some((e) => e.kind === 'model')) {
+    throw new Error('No model could answer. Check the model IDs and your OpenRouter key.');
+  }
 
   send({ type: 'judging', judge: prettyName(JUDGE) });
   const blind = shuffle(entries);
   const scored = DEMO ? await demoJudge(blind) : await judge(question, blind);
   scored.sort((a, b) => b.score - a.score || (a.kind === 'human' ? -1 : 1));
-  send({ type: 'result', results: scored, judge: prettyName(JUDGE), demo: DEMO, failed, integrity: await integrityP });
+  send({
+    type: 'result', results: scored, judge: prettyName(JUDGE), demo: DEMO, failed, skipped,
+    integrity: integrityP ? await integrityP : null,
+    // Shown only after the round, as a learning aid.
+    guide: question.rubric,
+  });
 }
 
 function readJson(req) {
@@ -285,7 +311,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
       id: q.id, text: q.text, category: q.category, context: q.context || null, demo: DEMO,
-      contestants: CONTESTANTS.map(prettyName), judge: prettyName(JUDGE),
+      pool: POOL.map(prettyName), perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
   }
 
@@ -312,7 +338,7 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) server.listen(PORT, () => {
   console.log(`Outsmart running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
-  console.log(`Contestants: ${CONTESTANTS.join(', ')}  |  Judge: ${JUDGE}`);
+  console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}  |  Judge: ${JUDGE}`);
 });
 
 module.exports = { readVerdict, typingSignals };

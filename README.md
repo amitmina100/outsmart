@@ -19,7 +19,8 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 | Env var | Default | Purpose |
 |---|---|---|
 | `OPENROUTER_API_KEY` | none | All model calls go through OpenRouter |
-| `CONTESTANT_MODELS` | `qwen/qwen3.5-9b,qwen/qwen3.8-27b` | Comma-separated OpenRouter model IDs |
+| `CONTESTANT_MODELS` | 10 small open models (see `server.js`) | Comma-separated pool of OpenRouter model IDs |
+| `CONTESTANTS_PER_ROUND` | `2` | How many models are drawn at random from the pool each round |
 | `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | Model that scores the answers |
 | `CONTESTANT_REASONING` | off | Set to `on` to let contestant models think before answering (slower, and small models sometimes return nothing) |
 | `PORT` | `3000` | |
@@ -39,5 +40,8 @@ Without a key the app runs in demo mode with simulated answers and scores (flagg
 - Answers can be dictated with the Speak button, which uses the browser's built-in speech recognition
   (Chrome, Edge, Safari; not Firefox). The page must be served from `localhost` or over HTTPS for the
   microphone to work.
+- Each round draws its models at random from the pool; a model that fails is replaced by another.
+- "I don't know" skips answering: the models answer, the judge scores them, and the player reads the
+  answers. Every result also shows what a strong answer covers (the question's rubric).
 - Progress is streamed to the browser as newline-delimited JSON.
 - `public/index.html` is the whole frontend.

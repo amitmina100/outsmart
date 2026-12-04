@@ -111,6 +111,16 @@
   .topbar { display: flex; align-items: center; gap: 12px; padding: 12px 24px; min-height: 48px; }
   .topbar .brand { display: none; padding: 0; font-size: 20px; flex: none; }
   .top-title { font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .boss-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 14px; font-size: 13.5px; color: var(--text-2); }
+  .boss-tag b, .boss-chip { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--friend); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .who:has(.who-name) { display: flex; align-items: center; }
+  .who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .boss-chip { flex: none; font-size: 9.5px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; }
+  .pool-box summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; font-weight: 500; color: var(--text-3); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .pool-box summary::-webkit-details-marker { display: none; }
+  .pool-box summary::after { content: 'Show'; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--text-2); }
+  .pool-box[open] summary::after { content: 'Hide'; }
+  .pool-sub { display: block; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
   .pill { font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; white-space: nowrap; flex: none; }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; }
   .thread { max-width: 1240px; margin: 0 auto; padding: 12px 24px 40px; }
@@ -427,7 +437,7 @@
     <p class="landing-sub" id="landingSub">The Turing test asked if machines could match us. Unturing asks if you can still beat them. Answer a real question about building AI agents, small AI models answer it too, and a judge scores everyone blind.</p>
     <ol class="landing-steps" id="landingSteps">
       <li><b>Answer</b> a scenario, by typing, speaking or working in a small repository.</li>
-      <li><b>Compare</b> with two AI models, scored by an independent judge.</li>
+      <li><b>Compare</b> with five AI models, scored by an independent judge.</li>
       <li><b>Challenge</b> a friend to beat you on the same question.</li>
     </ol>
     <div class="landing-box">
@@ -589,6 +599,7 @@
 
         <div class="hint-row" id="hint"></div>
 
+        <div class="boss-tag" id="bossTag" hidden><b>Boss round</b><span id="bossText">One of these assistants is a top open model.</span></div>
         <div class="verdict" id="verdict" hidden>
           <h1 class="serif" id="verdictTitle"></h1>
           <p id="verdictSub"></p>
@@ -956,7 +967,7 @@ function drawProfile() {
   const mine = rounds.map((r) => r.results.find((x) => x.kind === 'human'));
   const duels = rounds.flatMap((r) => { // one head-to-head per model faced
     const you = r.results.find((x) => x.kind === 'human');
-    return r.results.filter((x) => x.kind === 'model').map((m) => ({ model: m.name, size: m.size, won: you.score > m.score }));
+    return r.results.filter((x) => x.kind === 'model').map((m) => ({ model: m.name, size: m.size, boss: !!m.boss, won: you.score > m.score }));
   });
   const wins = duels.filter((d) => d.won).length;
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -972,17 +983,18 @@ function drawProfile() {
   const sizes = {}; duels.forEach((d) => { if (d.size) sizes[d.model] = d.size; });
   const pool = (lineup && lineup.pool) || [];
   pool.forEach((m) => { if (m.size) sizes[m.name] = sizes[m.name] || m.size; });
+  const bossNames = new Set([...duels.filter((d) => d.boss).map((d) => d.model), ...pool.filter((m) => m.boss).map((m) => m.name)]);
   const names = [...new Set([...duels.map((d) => d.model), ...pool.map((m) => m.name)])];
   const rvBox = $('pfRivals'); rvBox.textContent = '';
   names
-    .map((name) => { const ds = duels.filter((d) => d.model === name); const w = ds.filter((d) => d.won).length; return { name, ds, w, l: ds.length - w, size: sizes[name] || null }; })
-    .sort((a, b) => b.ds.length - a.ds.length || (a.size || 99) - (b.size || 99) || a.name.localeCompare(b.name))
+    .map((name) => { const ds = duels.filter((d) => d.model === name); const w = ds.filter((d) => d.won).length; return { name, ds, w, l: ds.length - w, size: sizes[name] || null, boss: bossNames.has(name) }; })
+    .sort((a, b) => b.ds.length - a.ds.length || a.boss - b.boss || (a.size || 9999) - (b.size || 9999) || a.name.localeCompare(b.name))
     .forEach((m) => {
       const mood = !m.ds.length ? 'unmet' : m.w > m.l ? 'ahead' : m.w < m.l ? 'behind' : 'even';
       const card = document.createElement('div'); card.className = 'rival' + (mood === 'unmet' ? ' unmet' : '');
       card.innerHTML = robotSketch(m.name, m.size, mood) + '<div class="rv-name mono"></div><div class="rv-class"></div><div class="rv-pips"></div><div class="rv-status"></div>';
       card.querySelector('.rv-name').textContent = m.name; card.querySelector('.rv-name').title = m.name;
-      card.querySelector('.rv-class').textContent = m.size ? `${m.size > 14 ? 'Heavyweight' : 'Lightweight'} · ${m.size}B` : 'Size unknown';
+      card.querySelector('.rv-class').textContent = m.boss ? 'Boss' + (m.size ? ` · ${m.size}B` : '') : m.size ? `${m.size > 14 ? 'Heavyweight' : 'Lightweight'} · ${m.size}B` : 'Size not published';
       m.ds.forEach((d) => { const p = document.createElement('span'); p.className = 'pip' + (d.won ? ' win' : ''); p.title = d.won ? 'You won' : 'It won'; card.querySelector('.rv-pips').appendChild(p); });
       card.querySelector('.rv-status').textContent = { unmet: 'Not met yet', ahead: `You lead ${m.w}–${m.l}`, behind: `Leads you ${m.l}–${m.w}`, even: `Level at ${m.w}–${m.l}` }[mood];
       rvBox.appendChild(card);
@@ -1011,11 +1023,11 @@ function drawProfile() {
 
   // model size tiers and individual models
   const tiBox = $('pfTiers'); tiBox.textContent = '';
-  [['Lightweights (up to 14B)', (d) => d.size && d.size <= 14], ['Heavyweights (15B and up)', (d) => d.size && d.size > 14]].forEach(([label, f]) => {
+  [['Lightweights (up to 14B)', (d) => !d.boss && d.size && d.size <= 14], ['Heavyweights (15B and up)', (d) => !d.boss && d.size && d.size > 14], ['Bosses', (d) => d.boss]].forEach(([label, f]) => {
     const ds = duels.filter(f);
     if (ds.length) prow(tiBox, label, pct(ds.filter((d) => d.won).length, ds.length), pct(ds.filter((d) => d.won).length, ds.length) + '%', `${ds.filter((d) => d.won).length}/${ds.length}`);
   });
-  if (!duels.some((d) => d.size)) emptyRow(tiBox, 'Appears after your next answered round.');
+  if (!duels.some((d) => d.size || d.boss)) emptyRow(tiBox, 'Appears after your next answered round.');
 
   // one-line read of the profile
   const keys = Object.keys(skillAvg);
@@ -1230,27 +1242,40 @@ async function loadQuestion() {
   const l = $('lineup'); l.textContent = '';
   const head = (k) => { const h = document.createElement('b'); h.textContent = k; return h; };
   const line = (v) => { const x = document.createElement('span'); x.className = 'mono'; x.textContent = v; return x; };
-  // One model per row, smallest first, with its size on the right.
-  const pool = document.createElement('ul'); pool.className = 'pool mono';
-  [...q.pool].sort((x, y) => (x.size || 999) - (y.size || 999) || x.name.localeCompare(y.name)).forEach((m) => {
-    const li = document.createElement('li'), n = document.createElement('span'), z = document.createElement('i');
-    n.textContent = m.name; n.title = m.name; z.textContent = m.size ? m.size + 'B' : '';
-    li.append(n, z); pool.appendChild(li);
-  });
-  l.append(head('Each round'), line(`You vs ${q.perRound} models picked at random`), head('Model pool (' + q.pool.length + ')'), pool, head('Judge'), line(q.judge));
+  // Expandable list of every model: one per row, smallest first, bosses in their own group.
+  const bySize = (x, y) => (x.size || 9999) - (y.size || 9999) || x.name.localeCompare(y.name);
+  const listOf = (ms) => {
+    const ul = document.createElement('ul'); ul.className = 'pool mono';
+    ms.sort(bySize).forEach((m) => {
+      const li = document.createElement('li'), n = document.createElement('span'), z = document.createElement('i');
+      n.textContent = m.name; n.title = m.name; z.textContent = m.size ? m.size + 'B' : '';
+      li.append(n, z); ul.appendChild(li);
+    });
+    return ul;
+  };
+  const regular = q.pool.filter((m) => !m.boss), bosses = q.pool.filter((m) => m.boss);
+  const box = document.createElement('details'); box.className = 'pool-box';
+  try { box.open = localStorage.getItem('outsmart.pool') === '1'; } catch (e) {}
+  box.addEventListener('toggle', () => { if (box.open) l.scrollIntoView({ block: 'start', behavior: 'smooth' }); try { localStorage.setItem('outsmart.pool', box.open ? '1' : '0'); } catch (e) {} });
+  const sum = document.createElement('summary'); sum.textContent = `Models (${q.pool.length})`;
+  box.append(sum, listOf(regular));
+  if (bosses.length) { const h = document.createElement('span'); h.className = 'pool-sub'; h.textContent = 'Bosses'; box.append(h, listOf(bosses)); }
+  l.append(head('Each round'), line(`You vs ${q.perRound} models picked at random` + (bosses.length ? '. Some rounds add a boss.' : '')), box, head('Judge'), line(q.judge));
+  $('bossTag').hidden = true;
   challenge = null; drawChallengeBanner();
   resetComposer(); drawChallengeControls(target());
 }
+const nModels = () => ({ 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' }[lineup && lineup.perRound] || 'Several');
 function resetComposer() {
   $('answer').value = ''; updateCount();
   $('answer').required = !exhibit;
   const sim = exhibit && exhibit.x.type === 'ask';
   $('answer').placeholder = sim ? 'Write your plan here. Type, or press Speak…' : exhibit ? 'Say why, in a sentence or two. Type, or press Speak…' : 'Type your answer, or press Speak…';
   $('hint').textContent = (sim
-    ? 'Choose who to talk to, then write your plan below. Two AI models play the same simulation: they also pick who to ask and only hear those replies, '
+    ? 'Choose who to talk to, then write your plan below. ' + nModels() + ' AI models play the same simulation: they also pick who to ask and only hear those replies, '
     : exhibit
-    ? 'Make your move in the exhibit above, then say why below. Two AI models get the same exhibit and task, '
-    : 'Answer below in a few sentences. Two AI models get the same prompt, ') +
+    ? 'Make your move in the exhibit above, then say why below. ' + nModels() + ' AI models get the same exhibit and task, '
+    : 'Answer below in a few sentences. ' + nModels() + ' AI models get the same prompt, ') +
     'and a judge scores all the answers without knowing who wrote what. Not sure? Press “I don\'t know” to see how the models answer.';
   if (challenge) $('hint').textContent = 'You face the same model answers your friend did, and a judge scores yours without knowing who wrote what. Only your first attempt counts.';
   stopVoice();
@@ -1363,7 +1388,7 @@ async function play(answer) {
   const chFields = challenge ? { challenge: challenge.id, name: joinName, code: playerCode() }
     : draft && draft.challengeId && draft.question === current ? { challenge: draft.challengeId, name: myName(), code: playerCode() } : {};
   $('askError').hidden = true;
-  $('panels').textContent = '';
+  $('panels').textContent = ''; $('bossTag').hidden = true;
   const action = exhibit && !skip ? exhibit.action : null;
   if (exhibit) { exhibit.locked = true; drawRepo(); }
   pendingAction = action;
@@ -1396,7 +1421,8 @@ async function play(answer) {
 }
 
 function handle(ev) {
-  if (ev.type === 'answered') setBody(panel(ev.slot), ev.answer);
+  if (ev.type === 'boss') { $('bossText').textContent = 'One of these assistants is a top open model.'; $('bossTag').hidden = false; }
+  else if (ev.type === 'answered') setBody(panel(ev.slot), ev.answer);
   else if (ev.type === 'failed') setBody(panel(ev.slot), 'This model could not answer.', 'err');
   else if (ev.type === 'judging') { $('statusText').textContent = ev.judge + ' is judging the answers blind…'; $('status').hidden = false; }
   else if (ev.type === 'result') {
@@ -1600,6 +1626,9 @@ function render(round) {
   const flagged = !!(integrity && integrity.flagged);
   const you = results.find((r) => r.kind === 'human');
   const machines = results.filter((r) => r.kind === 'model');
+  const bossM = machines.find((m) => m.boss);
+  $('bossTag').hidden = !bossM;
+  if (bossM) $('bossText').textContent = `The boss was ${bossM.name}.` + (you ? (you.score > bossM.score ? ' You beat it.' : you.score === bossM.score ? ' You tied with it.' : ' It beat you.') : '');
   const beaten = you ? machines.filter((m) => you.score > m.score).length : 0;
   const tied = you ? machines.filter((m) => you.score === m.score).length : 0;
 
@@ -1646,7 +1675,7 @@ function render(round) {
     row.innerHTML = '<span class="rank mono"></span><span class="who"></span>' +
       '<div class="track"><div class="fill"></div></div><span class="val mono"></span>';
     row.children[0].textContent = i + 1;
-    row.children[1].textContent = r.kind === 'human' ? 'You' : r.kind === 'friend' ? r.name + (r.flagged ? ' (flagged)' : '') : r.name; if (r.kind === 'model') { const t = document.createElement('span'); t.className = 'slot-tag'; t.textContent = ` (Assistant ${r.slot})`; row.children[1].append(t); }
+    row.children[1].textContent = r.kind === 'human' ? 'You' : r.kind === 'friend' ? r.name + (r.flagged ? ' (flagged)' : '') : ''; if (r.kind === 'model') { const nm = document.createElement('span'); nm.className = 'who-name'; nm.textContent = r.name; row.children[1].append(nm); const t = document.createElement('span'); t.className = 'slot-tag'; t.textContent = ` (Assistant ${r.slot})`; nm.append(t); if (r.boss) { const b = document.createElement('span'); b.className = 'boss-chip'; b.textContent = 'Boss'; row.children[1].append(b); } }
     row.children[3].textContent = r.score;
     bars.appendChild(row);
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1662,7 +1691,7 @@ function render(round) {
   order.forEach((r) => {
     const key = r.kind === 'human' ? 'you' : r.slot;
     const p = panel(key) || makePanel(key, '', r.kind === 'human');
-    p.querySelector('.panel-name span').textContent = r.kind === 'human' ? 'You' : `Assistant ${r.slot} · ${r.name}`;
+    p.querySelector('.panel-name span').textContent = r.kind === 'human' ? 'You' : `Assistant ${r.slot} · ${r.name}` + (r.boss ? ' · Boss' : '');
     p.querySelector('.panel-score').textContent = r.score + ' / 100';
     setBody(p, r.answer);
     let note = p.querySelector('.panel-note');

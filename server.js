@@ -21,16 +21,37 @@ const POOL = (process.env.CONTESTANT_MODELS || [
   'ibm-granite/granite-4.2-8b',
   'openai/gpt-oss-20b',
   'nvidia/nemotron-3-nano-30b-a3b',
+  'nvidia/nemotron-3.5-lightning',
+  'thinkingmachines/inkling-2-mini',
+  'thinkingmachines/inkling-2-small',
+  'meta/muse-glimmer-30b',
+  'deepseek/deepseek-v4.1-flash',
+  'liquid/lfm-3-1.7b',
+  'prism-ml/ternary-bonsai-2-9b',
+  'radixark/daisyrose-27b',
+  'tencent/hy4-flash',
+  'z-ai/glm-5.3-flash',
 ].join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 // Parameter count in billions, read from the model name (e.g. "gemma-3-12b-it" -> 12). Used to group
 // opponents into size tiers in the player's profile.
-const KNOWN_SIZES = { 'microsoft/phi-4': 14 };
+// Top open models. They are not in the normal draw: a "boss round" adds one of them to the lineup.
+const BOSSES = (process.env.BOSS_MODELS || [
+  'amazon/ergo-1.0',
+  'thinkingmachines/inkling',
+  'mistralai/mistral-large-4-0',
+].join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+const BOSS_RATE = process.env.BOSS_ROUND_RATE === undefined ? 0.2 : Math.max(0, Math.min(1, Number(process.env.BOSS_ROUND_RATE) || 0));
+// Total parameters in billions for models whose name does not say.
+const KNOWN_SIZES = {
+  'microsoft/phi-4': 14, 'nvidia/nemotron-3.5-lightning': 30, 'thinkingmachines/inkling-2-mini': 26,
+  'thinkingmachines/inkling-2-small': 594, 'thinkingmachines/inkling': 975, 'amazon/ergo-1.0': 1100,
+};
 function modelSize(id) {
   if (KNOWN_SIZES[id]) return KNOWN_SIZES[id];
   const m = id.split('/').pop().match(/(?:^|[-_])(\d+(?:\.\d+)?)b(?:[-_:]|$)/i);
   return m ? Number(m[1]) : null;
 }
-const PER_ROUND = Math.max(1, Math.min(POOL.length, Number(process.env.CONTESTANTS_PER_ROUND) || 2));
+const PER_ROUND = Math.max(1, Math.min(POOL.length, Number(process.env.CONTESTANTS_PER_ROUND) || 5));
 const JUDGE = process.env.JUDGE_MODEL || 'anthropic/claude-sonnet-5.5';
 const REASONING = process.env.CONTESTANT_REASONING === 'on';
 const MAX_ANSWER_CHARS = 1500;
@@ -39,7 +60,7 @@ const QUESTIONS = require('./questions.json');
 
 const prettyName = (id) => id.split('/').pop().replace(/:.*$/, '');
 
-async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extra = {} } = {}) {
+async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extra = {}, timeout = 45_000 } = {}) {
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -48,7 +69,7 @@ async function chat(model, messages, { maxTokens = 2500, temperature = 0.7, extr
       'X-Title': 'Unturing',
     },
     body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, ...extra }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeout),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.error) {
@@ -145,8 +166,8 @@ function describeAction(x, action) {
 async function askSimulation(model, question, extras) {
   const x = question.interactive;
   const attempt = async (messages, opts) => {
-    try { return await chat(model, messages, { ...opts, extra: extras[0] }); }
-    catch (err) { console.error(`retrying after: ${err.message}`); return chat(model, messages, { ...opts, extra: extras[1] }); }
+    try { return await chat(model, messages, { ...opts, timeout: 20_000, extra: extras[0] }); }
+    catch (err) { console.error(`retrying after: ${err.message}`); return chat(model, messages, { ...opts, maxTokens: 4000, timeout: 25_000, extra: extras[1] }); }
   };
   const choice = await attempt([
     { role: 'system', content: `You are choosing who to talk to. Reply with exactly one line and nothing else: Ask: <${x.budget} letters separated by commas>` },
@@ -168,9 +189,9 @@ async function askSimulation(model, question, extras) {
 }
 
 async function askContestant(model, question) {
-  const off0 = { reasoning: { enabled: false } };
+  const off0 = { reasoning: { enabled: false } }, low = { reasoning: { effort: 'low' } };
   if (question.interactive && question.interactive.type === 'ask') {
-    return askSimulation(model, question, REASONING ? [{}, off0] : [off0, {}]);
+    return askSimulation(model, question, REASONING ? [{}, off0] : [off0, low]);
   }
   const messages = [
     {
@@ -185,13 +206,14 @@ async function askContestant(model, question) {
   // Small reasoning models can spend their whole token budget on hidden thinking and return nothing,
   // so thinking is off by default (CONTESTANT_REASONING=on enables it). If the first call fails, the
   // retry flips the setting, which covers both runaway thinking and providers that reject the option.
+  // Some models cannot answer without thinking; the retry asks them for as little as possible.
   const off = { reasoning: { enabled: false } };
-  const [first, second] = REASONING ? [{}, off] : [off, {}];
+  const [first, second] = REASONING ? [{}, off] : [off, low];
   try {
-    return await chat(model, messages, { extra: first });
+    return await chat(model, messages, { timeout: 20_000, extra: first });
   } catch (err) {
     console.error(`retrying after: ${err.message}`);
-    return chat(model, messages, { extra: second });
+    return chat(model, messages, { maxTokens: 4000, timeout: 25_000, extra: second });
   }
 }
 
@@ -255,7 +277,7 @@ Include one line for each of: ${letters.join(', ')}.`;
   let lastError;
   for (const temperature of [0, 0.3]) { // a slightly different second attempt if the first is unusable
     try {
-      const raw = await chat(JUDGE, [{ role: 'user', content: prompt }], { maxTokens: 700, temperature });
+      const raw = await chat(JUDGE, [{ role: 'user', content: prompt }], { maxTokens: 1600, temperature });
       return readVerdict(raw, entries, letters);
     } catch (err) {
       lastError = err;
@@ -290,7 +312,7 @@ async function demoJudge(entries) {
       const score = Math.min(92, 30 + words * 2);
       return { ...e, score, skills: { diagnosis: score, fix: Math.max(0, score - 8), judgment: Math.max(0, score - 15) }, note: 'Simulated score based on answer length only.' };
     }
-    const score = [74, 58, 66][m++ % 3];
+    const score = [74, 58, 66, 81, 49, 70][m++ % 6];
     return { ...e, score, skills: { diagnosis: score + 4, fix: score, judgment: score - 6 }, note: 'Simulated score.' };
   });
 }
@@ -405,15 +427,23 @@ async function play(body, send) {
   const queue = shuffle(POOL);
   const failed = [];
   const fresh = !ch || !ch.models.length; // a challenge started before anyone played has no model answers yet
+  // A boss round puts one top model in a random slot. If it fails, a normal model takes the slot.
+  const bossSlot = fresh && BOSSES.length && Math.random() < BOSS_RATE ? Math.floor(Math.random() * PER_ROUND) : -1;
+  if (bossSlot >= 0 || (ch && ch.models.some((m) => m.boss))) send({ type: 'boss' });
+  const started = Date.now();
   if (fresh) await Promise.all(
     Array.from({ length: PER_ROUND }, async (_, i) => {
       const slot = String.fromCharCode(65 + i);
-      for (let tries = 0; tries < 3 && queue.length; tries++) {
-        const model = queue.shift();
+      let boss = i === bossSlot ? shuffle(BOSSES)[0] : null;
+      // No new attempt after 30 seconds, so one slow model cannot hold up the round.
+      for (let tries = 0; tries < 3 && (boss || queue.length) && (!tries || Date.now() - started < 30_000); tries++) {
+        const isBoss = !!boss;
+        const model = boss || queue.shift();
+        boss = null;
         const name = prettyName(model);
         try {
           const text = DEMO ? await demoContestant(model, i) : await askContestant(model, question);
-          entries.push({ kind: 'model', name, model, slot, size: modelSize(model), answer: text });
+          entries.push({ kind: 'model', name, model, slot, size: modelSize(model), ...(isBoss ? { boss: true } : {}), answer: text });
           return send({ type: 'answered', slot, answer: text });
         } catch (err) {
           console.error(err.message);
@@ -430,7 +460,7 @@ async function play(body, send) {
   if (ch && fresh) { // the first player's models become the ones everyone in this challenge faces
     const now = JSON.parse((await kv('GET', `ch:${body.challenge}`)) || 'null');
     if (now && !now.models.length) {
-      const models = entries.filter((e) => e.kind === 'model').map(({ name, model, slot, size, answer }) => ({ name, model, slot, size, answer }));
+      const models = entries.filter((e) => e.kind === 'model').map(({ name, model, slot, size, boss, answer }) => ({ name, model, slot, size, ...(boss ? { boss } : {}), answer }));
       await kv('SET', `ch:${body.challenge}`, JSON.stringify({ ...now, models }));
     }
   }
@@ -727,7 +757,7 @@ async function handler(req, res) {
     return res.end(JSON.stringify({
       ...publicQuestion(q), demo: DEMO, sync: SYNC, googleClientId: SYNC ? GOOGLE_CLIENT_ID : '', email: EMAIL,
       topics, total: QUESTIONS.length, freshLeft: fresh.length,
-      pool: POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), perRound: PER_ROUND, judge: prettyName(JUDGE),
+      pool: [...POOL.map((m) => ({ name: prettyName(m), size: modelSize(m) })), ...BOSSES.map((m) => ({ name: prettyName(m), size: modelSize(m), boss: true }))], perRound: PER_ROUND, judge: prettyName(JUDGE),
     }));
   }
 
@@ -785,7 +815,7 @@ const server = http.createServer(handler);
 
 if (require.main === module) server.listen(PORT, () => {
   console.log(`Unturing running at http://localhost:${PORT}${DEMO ? '  (DEMO MODE: no OPENROUTER_API_KEY set)' : ''}`);
-  console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}  |  Judge: ${JUDGE}`);
+  console.log(`Each round: ${PER_ROUND} random models from a pool of ${POOL.length}, boss round ${Math.round(BOSS_RATE * 100)}% of the time (${BOSSES.length} bosses)  |  Judge: ${JUDGE}`);
 });
 
-module.exports = { handler, readVerdict, typingSignals, modelSize, POOL, describeAction, repoAsText, answerFormat, QUESTIONS };
+module.exports = { handler, askContestant, BOSSES, readVerdict, typingSignals, modelSize, POOL, describeAction, repoAsText, answerFormat, QUESTIONS };

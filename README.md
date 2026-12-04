@@ -1,7 +1,7 @@
 # Unturing
 
-Are you smarter than the machine? You answer a question, two small open-source models answer the
-same question, and an independent LLM judge scores all three blind. A ranked bar chart shows where
+Are you smarter than the machine? You answer a question, five open-source models answer the
+same question, and an independent LLM judge scores them all blind. A ranked bar chart shows where
 you landed.
 
 ## Run
@@ -76,8 +76,10 @@ server.
 | Env var | Default | Purpose |
 |---|---|---|
 | `OPENROUTER_API_KEY` | none | All model calls go through OpenRouter |
-| `CONTESTANT_MODELS` | 10 small open models (see `server.js`) | Comma-separated pool of OpenRouter model IDs |
-| `CONTESTANTS_PER_ROUND` | `2` | How many models are drawn at random from the pool each round |
+| `CONTESTANT_MODELS` | 20 small open models (see `server.js`) | Comma-separated pool of OpenRouter model IDs |
+| `CONTESTANTS_PER_ROUND` | `5` | How many models are drawn at random from the pool each round |
+| `BOSS_MODELS` | 3 top open models (see `server.js`) | Models that only appear in boss rounds |
+| `BOSS_ROUND_RATE` | `0.2` | Share of rounds that are boss rounds (0 switches them off) |
 | `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | Model that scores the answers |
 | `CONTESTANT_REASONING` | off | Set to `on` to let contestant models think before answering (slower, and small models sometimes return nothing) |
 | `PORT` | `3000` | |
@@ -109,6 +111,8 @@ server.
   (Chrome, Edge, Safari; not Firefox). The page must be served from `localhost` or over HTTPS for the
   microphone to work.
 - Each round draws its models at random from the pool; a model that fails is replaced by another.
+  In a boss round one slot goes to a top open model instead; the page marks the round and the boss.
+  Models that cannot answer without thinking are retried with low reasoning effort.
 - "I don't know" skips answering: the models answer, the judge scores them, and the player reads the
   answers. Every result also shows what a strong answer covers (the question's rubric).
 - The judge also scores three skills per answer (diagnosis, fix, judgment). "Your profile" turns the

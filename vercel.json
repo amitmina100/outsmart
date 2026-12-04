@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/play.js": { "maxDuration": 60 }
+    "api/play.js": { "maxDuration": 120 }
   }
 }

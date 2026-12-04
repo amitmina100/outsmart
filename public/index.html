@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unturing — are you smarter than the machine?</title>
-<meta name="description" content="Answer one real question about building AI agents. Small AI models answer it too, and a judge scores everyone blind.">
+<meta name="description" content="Answer one real question on AI agents, business, law, writing or film. AI models answer it too, and a judge scores everyone blind.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Unturing">
 <meta property="og:title" content="Unturing: are you smarter than the machine?">
-<meta property="og:description" content="Answer one real question about building AI agents. Small AI models answer it too, and a judge scores everyone blind.">
+<meta property="og:description" content="Answer one real question on AI agents, business, law, writing or film. AI models answer it too, and a judge scores everyone blind.">
 <meta property="og:image" content="https://www.unturing.ai/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -121,6 +121,7 @@
   .pool-box summary::after { content: 'Show'; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--text-2); }
   .pool-box[open] summary::after { content: 'Hide'; }
   .pool-sub { display: block; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
+  .exhibit.wrap { white-space: pre-wrap; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 1.55; }
   .pill { font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; white-space: nowrap; flex: none; }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; }
   .thread { max-width: 1240px; margin: 0 auto; padding: 12px 24px 40px; }
@@ -392,6 +393,7 @@
     .rivals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .code-card, .account { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
+    .exhibit.wrap { font-size: 14px; padding: 12px; }
     .repo { font-size: 11px; }
     .ln { grid-template-columns: 16px 24px 1fr; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 8px; }
     .code-in { display: block; }
@@ -434,7 +436,7 @@
     <div class="brand serif landing-brand"><svg width="22" height="22" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 12H12v40h14M38 52h14V29"/><circle cx="50" cy="13" r="7" fill="var(--friend)" stroke="none"/></svg>Unturing</div>
     <div class="landing-art" id="landingArt" aria-hidden="true"></div>
     <h1 class="serif" id="landingTitle">Are you smarter than the machine?</h1>
-    <p class="landing-sub" id="landingSub">The Turing test asked if machines could match us. Unturing asks if you can still beat them. Answer a real question about building AI agents, small AI models answer it too, and a judge scores everyone blind.</p>
+    <p class="landing-sub" id="landingSub">The Turing test asked if machines could match us. Unturing asks if you can still beat them. Answer a real question on AI agents, business, law, writing or film. AI models answer it too, and a judge scores everyone blind.</p>
     <ol class="landing-steps" id="landingSteps">
       <li><b>Answer</b> a scenario, by typing, speaking or working in a small repository.</li>
       <li><b>Compare</b> with five AI models, scored by an independent judge.</li>
@@ -869,7 +871,7 @@ function drawQuestion(q, action, locked) {
     $('ctxLabel').textContent = c.label;
     $('ctxTitle').textContent = c.title;
     $('ctxBody').hidden = !c.body; $('ctxBody').textContent = c.body || '';
-    $('ctxExhibit').hidden = !c.exhibit; $('ctxExhibit').textContent = c.exhibit || '';
+    $('ctxExhibit').hidden = !c.exhibit; $('ctxExhibit').textContent = c.exhibit || ''; $('ctxExhibit').classList.toggle('wrap', !!c.wrap);
     $('ctxUrl').hidden = !c.url;
     if (c.url) { $('ctxUrl').href = c.url; $('ctxUrl').textContent = c.url.replace('https://', ''); }
   }
@@ -1150,7 +1152,7 @@ function showLanding(on, invite) {
     const others = invite ? invite.players.filter((p) => p.name !== invite.by).length : 0;
     $('landingTitle').textContent = invite ? `${invite.by} challenged you.` : LANDING.title;
     $('landingSub').textContent = invite
-      ? `Your friend ${invite.by} wants to see if you can beat them on one question about building AI agents` +
+      ? `Your friend ${invite.by} wants to see if you can beat them on one real-world question` +
         (others ? `, and ${others} other${others > 1 ? 's have' : ' has'} already answered` : '') +
         '. You both face the same AI models, and a judge ranks everyone. Sign in with Google to play.'
       : LANDING.sub;

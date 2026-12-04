@@ -565,5 +565,198 @@
     },
     "text": "You can get two things changed before go-live. Mark the two lines you would insist on, say what could go wrong with each, and name one thing you would accept fixing next week.",
     "rubric": "The dangerous combination is untrusted customer text feeding an agent that holds a free-form SQL tool with shared admin read-write credentials, and that can email anyone with no approval. The strongest pair is one line from the database problem (line 5 run_sql, or line 8 db_user admin, or line 9 read_write) plus line 14 (send_email with no approval): a ticket containing injected instructions could make the agent read or alter any table and mail the results out. Marking two of lines 5, 8, 9 fixes the database path but leaves exfiltration by email open, which is good but not the best. Line 16 (tool-call logging off) matters because nothing could be investigated afterwards, but it does not prevent harm, so it is the natural 'next week' item or a weak second choice. Marking the inputs (lines 11-12) shows the right instinct but they cannot be removed; marking lines 1-4 or 6 alone is a miss. Good fixes: replace run_sql with a few narrow read-only queries, give the agent its own least-privilege read-only database user, require approval or a recipient allowlist for send_email, turn logging on."
+  },
+  {
+    "id": "biz-cafe-profit",
+    "category": "Consulting",
+    "tags": [
+      "Consulting"
+    ],
+    "context": {
+      "label": "Case",
+      "title": "A café chain grew its revenue and halved its profit",
+      "exhibit": "(₹ crore)              2024     2025\nStores                   40       52\nRevenue                 120      138\nCost of goods            42       50\nStore staff and rent     54       70\nHead office              12       12\nOperating profit         12        6"
+    },
+    "text": "The CEO says: \"Profit is down because we are not selling enough. Double the marketing budget.\" What is actually driving the fall in profit, what would you check first, and do you agree with the CEO?",
+    "rubric": "Strong answers do the per-store arithmetic: revenue per store fell from 3.0 to about 2.65 crore (roughly 12%), while staff and rent per store stayed flat at about 1.35 crore, so each store carries the same fixed cost on less revenue. Cost of goods barely moved as a share of revenue (35% to 36%) and head office is flat, so those are not the cause. The likely story is that the 12 new stores are underperforming (still ramping up, weaker locations) or cannibalising the old ones. First check: split the 40 existing stores from the 12 new ones (like-for-like sales) to tell those apart. Good answers disagree with a blanket marketing increase: fix, pause or close weak new stores before spending more, and note marketing only helps if the problem is demand at existing stores. Answers that just say 'costs rose' or agree with the CEO without using the numbers are weak."
+  },
+  {
+    "id": "biz-nps-slide",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Slides"
+    ],
+    "context": {
+      "label": "Slide",
+      "title": "A slide going to the board tomorrow",
+      "exhibit": "SLIDE TITLE:\n\"Customer satisfaction is improving\n after the redesign\"\n\n               Q1      Q2      Q3*     Q4\nNPS            31      30      29      38\nResponses   4,100   3,900   4,000     620\n\n* redesign launched at the start of Q3\nSource: in-app survey. From Q4 the survey is shown\nonly to users who have just completed a purchase."
+    },
+    "text": "You are reviewing this slide before the board sees it. What is wrong with it, and what title would you put on it instead?",
+    "rubric": "Strong answers spot that the Q4 number is not comparable: the survey method changed (only users who just bought are asked, and responses dropped from about 4,000 to 620), so the jump from 29 to 38 is most likely selection bias, since recent buyers are happier. They also notice the redesign launched in Q3, when NPS was flat or slightly down (30 to 29), so the only like-for-like quarter after the redesign shows no improvement, and the title claims a cause the data does not support. A good rewrite states what the data can bear, for example 'NPS flat through the redesign; Q4 not comparable because the survey changed', and proposes re-running Q4 with the old method or showing purchasers only across all quarters. Answers that only criticise formatting or accept the trend are weak."
+  },
+  {
+    "id": "biz-price-cut",
+    "category": "Consulting",
+    "tags": [
+      "Consulting"
+    ],
+    "context": {
+      "label": "Case",
+      "title": "A proposal to cut the price by 10%",
+      "exhibit": "Product: industrial water filter\nPrice per unit                 ₹1,000\nVariable cost per unit           ₹600\nUnits sold per year            10,000\nFixed costs per year        ₹25,00,000\n\nSales head: \"A 10% price cut will lift volume by 15%.\n             More volume, more profit.\"  "
+    },
+    "text": "Is the sales head right? Show the number that settles it, and name one thing outside the arithmetic you would want to know before deciding.",
+    "rubric": "Strong answers work on contribution margin, not revenue. Margin per unit falls from ₹400 to ₹300 (a 25% drop from a 10% price cut), so volume must rise by a third (to about 13,333 units) just to keep the same contribution. With +15% volume, contribution is 11,500 x 300 = ₹34.5 lakh against ₹40 lakh today, so profit falls from ₹15 lakh to ₹9.5 lakh (fixed costs are unchanged). The sales head is wrong on the stated assumptions. Outside the arithmetic, good answers raise one of: whether competitors will match the cut (erasing the volume gain), whether there is capacity for the extra units, whether the price can ever be raised back, or whether a targeted discount to price-sensitive customers would do better. Answers that compare revenue only, or say 'it depends' without the break-even volume, are weak."
+  },
+  {
+    "id": "bank-working-capital",
+    "category": "Banking",
+    "tags": [
+      "Banking",
+      "Spreadsheets"
+    ],
+    "context": {
+      "label": "Spreadsheet",
+      "title": "A manufacturer asks your bank for another ₹200 lakh working-capital loan",
+      "exhibit": "     A                        B        C        D\n 1   (₹ lakh)               FY23     FY24     FY25\n 2   Revenue                 800      960    1,150\n 3   EBITDA                   96      106      115\n 4   Interest paid            30       42       60\n 5   Net profit               40       36       28\n 6   Total debt              300      420      600\n 7   Receivables             130      210      330\n 8   Cash from operations     70       35      -20"
+    },
+    "text": "The owner says: \"We are growing 20% a year, this is a safe loan.\" Would you lend? Say what in the sheet worries you most and the one question you would ask the owner.",
+    "rubric": "Strong answers see that the growth is being bought with credit and debt. Receivables are growing far faster than sales: about 59 days of sales in FY23, 80 in FY24 and 105 in FY25, so customers are paying later (or some sales are not real or not collectable). Cash from operations has gone from 70 to -20 while profit is still positive, so profit is not turning into cash. Margins are thinning (EBITDA 12% to 10%), interest cover has fallen from about 3.2x to 1.9x, and debt to EBITDA has risen from about 3.1x to 5.2x. The right call is not to lend as asked, or to lend only with conditions (a receivables ageing report, security over receivables, covenants, a smaller limit tied to collections). The best single question is about the receivables: who owes the money, how old it is, and how concentrated it is in a few customers. Answers that accept the growth story, or that only quote one ratio without the cash point, are weak."
+  },
+  {
+    "id": "bank-cheap-target",
+    "category": "Banking",
+    "tags": [
+      "Banking",
+      "Slides"
+    ],
+    "context": {
+      "label": "Pitch slide",
+      "title": "\"Target trades at a 34% discount to peers: a clear buy\"",
+      "exhibit": "             EV/EBITDA   Revenue   EBITDA   Net debt\n                          growth   margin   /EBITDA\nPeer A         12.5x       18%      24%      1.0x\nPeer B         11.8x       15%      22%      1.5x\nPeer C         12.1x       20%      26%      0.8x\nTarget          8.0x        3%      14%      4.5x"
+    },
+    "text": "An analyst on your team made this slide. The managing director asks you: \"Is the title right?\" Answer in a few sentences, and say what would have to be true for it to be a buy.",
+    "rubric": "Strong answers say the discount is real arithmetic (8.0x against about 12.1x is roughly 34%) but the conclusion does not follow: the target is not comparable to the peers. It grows at 3% against 15 to 20%, earns a 14% margin against 22 to 26%, and carries 4.5x net debt against about 1x. A lower multiple is what a slower, less profitable, more indebted company should trade at, so it may be fairly priced or even expensive. Good answers add that with debt at 4.5x EBITDA out of an 8x enterprise value, equity is under half the value, so a small fall in value hits shareholders hard, and refinancing risk matters. For it to be a buy there must be a reason the gap closes: a credible plan to lift margins or growth, a way to pay down debt, a hidden asset, or peers that are a wrong comparison set. Answers that accept 'cheaper multiple means cheap', or only say 'do more diligence', are weak."
+  },
+  {
+    "id": "bank-sheet-error",
+    "category": "Banking",
+    "tags": [
+      "Banking",
+      "Spreadsheets"
+    ],
+    "context": {
+      "label": "Spreadsheet",
+      "title": "The Q1 total looks too good",
+      "exhibit": "     A            B       C       D       E\n 1   Month        Jan     Feb     Mar     Q1\n 2   Sales        200     220     250     670\n 3   Returns      -10     -12     -15     -37\n 4   Net sales    190     208     235     =SUM(B2:D4)\n 5   Growth %             9.5%    13.0%   =AVERAGE(C5:D5)\n\n Cell E4 displays 1,266.  Cell E5 displays 11.2%."
+    },
+    "text": "Your manager is about to paste E4 and E5 into the quarterly report as \"Q1 net sales\" and \"Q1 growth\". Explain what is wrong with each cell and give the figures you would report instead.",
+    "rubric": "Strong answers find the E4 error precisely: SUM(B2:D4) adds the sales, returns and net sales rows together, so net sales is counted twice (670 - 37 + 633 = 1,266). Q1 net sales is 633, from =SUM(B4:D4) or E2+E3. For E5, the average of two month-on-month growth rates (11.2%) is not 'Q1 growth': it is unclear growth against what. Good answers offer a defined figure instead, such as net sales growing 23.7% from January to March (235 against 190), or say that quarter growth needs the previous quarter or the same quarter last year, which the sheet does not have. Bonus for noting returns are rising as a share of sales (5.0% to 6.0%) or suggesting a check row. Answers that only say 'the formula range is wrong' without the corrected number, or that accept 11.2% as quarterly growth, are weak."
+  },
+  {
+    "id": "law-counter-offer",
+    "category": "Law",
+    "tags": [
+      "Law"
+    ],
+    "context": {
+      "label": "Case facts",
+      "title": "A quote, a reply, and a second buyer",
+      "exhibit": "Mon 10:00 - Supplier emails Buyer: \"We offer 500 steel brackets at ₹400 each, delivery within 14 days. This offer is open until Friday 5 pm.\"\n\nFri 16:50 - Buyer replies: \"We accept. Delivery must be within 7 days.\"\n\nFri 17:30 - Supplier reads the email and does not reply.\n\nMon 09:00 - Supplier sells its whole stock to someone else.\n\nTue - Buyer demands the 500 brackets, saying there is a binding contract.",
+      "wrap": true
+    },
+    "text": "Using general contract-law principles (no specific country's statutes needed): is there a binding contract? Give your reasoning and the best argument for the side you think loses.",
+    "rubric": "Strong answers apply offer and acceptance: an acceptance must match the offer's terms. Buyer's reply changes a term (delivery in 7 days, stated as 'must'), so under the classic mirror-image rule it is a counter-offer, which rejects the original offer; Buyer cannot later fall back on the original terms. Supplier never accepted the counter-offer, and silence is not acceptance, so there is most likely no contract and Supplier was free to sell. The best argument for Buyer: the words 'We accept' were a clear acceptance sent before the deadline and the delivery line was only a request or proposal for an extra term, not a condition; some legal systems' rules for sales of goods between businesses are more forgiving of acceptances with additional terms. Good answers note that the word 'must' weakens that argument and that the answer can vary by jurisdiction. Answers that say 'yes, because they accepted before 5 pm' without addressing the changed term, or that only say 'consult a lawyer', are weak."
+  },
+  {
+    "id": "law-wet-floor",
+    "category": "Law",
+    "tags": [
+      "Law"
+    ],
+    "context": {
+      "label": "Case facts",
+      "title": "A slip in a café",
+      "exhibit": "14:02 - A staff member mops up a spilled drink near the counter.\n\n14:03 - She is called away to serve a customer. No \"wet floor\" sign is put out. The café's own handbook says a sign must go out before any mopping.\n\n14:06 - A customer comes in, jogging towards the counter while reading his phone.\n\n14:06 - He slips on the wet patch and breaks his wrist. He sues the café for ₹8 lakh.",
+      "wrap": true
+    },
+    "text": "Using general negligence principles: is the café liable, and would the customer get the full ₹8 lakh? Walk through your reasoning.",
+    "rubric": "Strong answers go through the elements. Duty: a café owes visitors a duty to keep the premises reasonably safe. Breach: leaving a wet floor unmarked for several minutes, against its own handbook, falls below reasonable care (the handbook is strong evidence of what the café itself considered reasonable). Causation and damage: the wet patch caused the fall and the injury is real. So the café is very likely liable, through its employee. But the customer was jogging indoors while looking at his phone, which is his own carelessness and contributed to the fall: under contributory or comparative negligence, most modern systems reduce the damages by his share of fault rather than deny them entirely (a few bar recovery altogether). So he probably does not get the full amount; a reasoned estimate of a reduction is fine. Good answers also mention what evidence matters (CCTV, how visible the patch was, how fast he was moving) and that he must prove the amount of his loss. Answers that say only 'café is at fault' or only 'his own fault' are weak."
+  },
+  {
+    "id": "law-liability-cap",
+    "category": "Law",
+    "tags": [
+      "Law"
+    ],
+    "context": {
+      "label": "Contract clause",
+      "title": "A data leak and a liability cap",
+      "exhibit": "9.2 The Supplier's total liability under this Agreement shall not exceed the fees paid in the preceding 12 months.\n\n9.3 Nothing in this Agreement limits either party's liability for breach of clause 7 (Confidentiality).\n\nFacts: the Customer pays fees of ₹10 lakh a year. A Supplier engineer copies a file of the Customer's client data to a personal laptop, which is then stolen. The Customer's losses are ₹3 crore.",
+      "wrap": true
+    },
+    "text": "You advise the Customer. Can it recover more than ₹10 lakh? Say what your argument is, what the Supplier will argue back, and which part of the contract you need to read next.",
+    "rubric": "Strong answers see that everything turns on clause 9.3: if the leak is a breach of the confidentiality clause, the cap in 9.2 does not apply and the Customer can claim its recoverable losses above ₹10 lakh. The Customer's argument: client data is confidential information, and copying it to an unsecured personal device and losing it is a failure to keep it confidential. The Supplier will argue back some of: this was a security or negligence failure, not a 'breach of clause 7', so the cap applies; the data is not within the contract's definition of Confidential Information; the engineer acted outside his job; or much of the ₹3 crore is indirect or consequential loss excluded elsewhere, not caused by the leak, or not mitigated. The next thing to read is clause 7 and the definition of Confidential Information (and any separate data-protection clause and exclusion of indirect loss). Good answers note that the Customer still has to prove its loss even without the cap. Answers that say simply 'capped at ₹10 lakh' or 'unlimited' without engaging 9.3 and the definition are weak."
+  },
+  {
+    "id": "write-email-rewrite",
+    "category": "Writing",
+    "tags": [
+      "Writing"
+    ],
+    "context": {
+      "label": "Email",
+      "title": "An email nobody will finish reading",
+      "exhibit": "Subject: Quick update and a few thoughts\n\nHi all,\n\nHope everyone had a great weekend! I just wanted to reach out and touch base regarding the vendor situation that we discussed at some length in last Thursday's meeting. As you may or may not be aware, there have been a number of developments. After careful consideration of all the relevant factors, it has been decided that we will be going with Northwind. With that being said, it would be really helpful if Priya could possibly send over the signed contract at some point, ideally before Wednesday, as Finance needs it to release the payment by Friday.\n\nThanks so much and let me know if there are any questions!",
+      "wrap": true
+    },
+    "text": "Rewrite this email in 45 words or fewer so that a busy reader gets it in one glance. Then say in one sentence what principle you applied.",
+    "rubric": "Strong rewrites lead with the decision and the ask, not the pleasantries: we chose Northwind; Priya, please send the signed contract by Wednesday; Finance needs it to pay on Friday. The subject line should carry the point (for example 'Northwind chosen: Priya, signed contract by Wed'). All three facts must survive: the decision, who does what by when, and why the deadline exists. The rewrite should name Priya directly, use active voice ('we chose', not 'it has been decided'), cut the filler ('touch base', 'as you may or may not be aware', 'with that being said'), and stay within 45 words. The stated principle should be something like: put the action and deadline first, or one email one ask. Penalise rewrites that drop the deadline or the reason, exceed the word limit, stay passive and vague, or add new facts. Tone can be warm but brief."
+  },
+  {
+    "id": "write-cover-letter",
+    "category": "Writing",
+    "tags": [
+      "Writing"
+    ],
+    "context": {
+      "label": "Paragraph",
+      "title": "The opening of a cover letter",
+      "exhibit": "I am writing to express my keen interest in the Marketing Manager position at your esteemed organization. I am a highly motivated, results-driven professional with a proven track record and a passion for excellence. I believe my unique skill set makes me the perfect fit, and I am confident I can hit the ground running and add value from day one. In my previous role I was responsible for various campaigns.",
+      "wrap": true
+    },
+    "text": "A friend asks for honest feedback before sending this. Name the two biggest problems, and rewrite the first two sentences to show what better looks like (you may invent one plausible fact about them).",
+    "rubric": "Strong answers identify that the paragraph is made of interchangeable clichés ('highly motivated', 'results-driven', 'proven track record', 'hit the ground running') that every applicant uses and that give no evidence, and that it contains no specifics: no named company, no numbers, no concrete achievement ('responsible for various campaigns' says what the job was, not what they did). Also acceptable: it is about the writer's feelings rather than the employer's need, and the opening line wastes the most-read sentence. The rewrite should open with a concrete, checkable achievement or a specific link to the company, in plain words, for example a campaign with a number attached and why that matters for this role. The invented fact should be plausible and clearly doing the work the clichés failed to do. Feedback should be honest but usable. Penalise rewrites that swap old clichés for new ones, stay generic, or run long; penalise feedback that is only 'make it more engaging'."
+  },
+  {
+    "id": "film-kitchen-light",
+    "category": "Film",
+    "tags": [
+      "Film"
+    ],
+    "context": {
+      "label": "Shot list",
+      "title": "A scene with no dialogue",
+      "exhibit": "INT. KITCHEN - NIGHT\n\nShot 1 - Wide. A mother sits at the table. The only light is the open fridge behind her: a cold blue edge on her shoulders, her face in shadow.\n\nShot 2 - Her teenage son appears in the doorway. The warm hallway light is behind him, so he is a silhouette. Neither face can be read.\n\nShot 3 - He steps in and switches on the lamp above the table. Warm light falls on both faces for the first time. Close-up, shallow focus.\n\nShot 4 - She reaches up and switches the lamp off. Hold on the dark for five seconds.",
+      "wrap": true
+    },
+    "text": "Nobody speaks. What is the lighting telling us about these two people, and what does shot 4 mean? Point to specific choices in the shots.",
+    "rubric": "Strong answers read the light as the relationship. In shots 1 and 2 both people are backlit and their faces are hidden: each is withholding, and we, like them, cannot read the other. The colour contrast matters: she sits in cold blue light from the fridge (isolation, sleeplessness, emotional chill), he arrives from warm light (the life of the house, or an offer of warmth) but as a silhouette he is still unreadable. Shot 3 is the turn: he chooses to switch on the lamp, a warm light shared by both, faces finally visible in close-up with shallow focus isolating them from the room. It reads as his attempt at openness or a wish to talk. Shot 4 is her refusal or inability: she puts them back in the dark, restoring distance, and the five-second hold makes the audience sit in that refusal. Good answers also notice that every light source is practical and motivated (fridge, hallway, lamp), which keeps it natural and makes the light something the characters control. Other readings (shame, grief, protecting him) are fine if tied to specific shots. Answers that only say 'dark means sad' or retell the action are weak."
+  },
+  {
+    "id": "film-flat-argument",
+    "category": "Film",
+    "tags": [
+      "Film"
+    ],
+    "context": {
+      "label": "Director's note",
+      "title": "\"This scene is flat. Fix it.\"",
+      "exhibit": "Scene 14, as shot: a junior analyst argues with her boss across his desk. Halfway through she produces a document that proves him wrong, and the power shifts to her.\n\n- Both actors are lit evenly by overhead office lights.\n- Coverage is two matching medium shots, same height, cut back and forth for the whole scene.\n- Both stay seated throughout.\n- The office has one window with blinds and a desk lamp.",
+      "wrap": true
+    },
+    "text": "You are reshooting tomorrow with the same room and actors. Give three specific changes to lighting, camera or blocking that make the audience feel the power shift at the moment the document appears.",
+    "rubric": "Strong answers design a contrast between before and after the document, and tie each change to that turning point. Good options: start with the boss favoured by the image (shot from slightly below, in the stronger light, her shot from slightly above or looser and flatter) and reverse or level the angles after the turn; replace the even overhead light with motivated sources, for example the window and blinds giving the boss a strong key early, then having her step into that light or lean into the desk lamp while he ends up in shadow or half-light; change blocking so she stands or walks round the desk while he stays seated, or he sinks back; break the matching medium shots at the turn with a push-in or a tighter close-up on her and a wider, emptier frame on him; hold on his reaction instead of cutting away; use an insert of the document. The best answers stay practical for one room and one day, use what is listed (window, blinds, lamp), and explain what each change makes the audience feel. Answers that list generic advice ('use dramatic lighting', 'add music'), give changes unrelated to the turning point, or offer fewer than three specifics are weak."
   }
 ]

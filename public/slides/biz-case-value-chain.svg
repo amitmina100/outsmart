@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="56" y="88" font-size="36" font-weight="bold" fill="#1b1a18">From farm to cup: who gets the money</text>
+<text x="56" y="130" font-size="36" font-weight="bold" fill="#1b1a18">for one kilogram of coffee</text>
+<line x1="56" y1="146" x2="1224" y2="146" stroke="#1b1a18" stroke-width="2"/>
+<text x="56" y="336" font-size="24" fill="#6b675f">Sells for (per kg)</text>
+<line x1="56" y1="350" x2="1224" y2="350" stroke="#e2ded5" stroke-width="2"/>
+<text x="56" y="504" font-size="24" fill="#6b675f">Operating margin</text>
+<line x1="56" y1="518" x2="1224" y2="518" stroke="#e2ded5" stroke-width="2"/>
+<polygon points="56,176 276,176 304,226 276,276 56,276" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="176" y="236" font-size="28" font-weight="bold" fill="#1b1a18" text-anchor="middle">Farmer</text>
+<text x="180" y="398" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">₹250</text>
+<text x="180" y="566" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">10%</text>
+<polygon points="286,176 506,176 534,226 506,276 286,276 314,226" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="416" y="236" font-size="28" font-weight="bold" fill="#1b1a18" text-anchor="middle">Exporter</text>
+<text x="410" y="398" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">₹320</text>
+<text x="410" y="566" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">5%</text>
+<polygon points="516,176 736,176 764,226 736,276 516,276 544,226" fill="#b4530a" stroke="#b4530a" stroke-width="1.5"/>
+<text x="646" y="220" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">Roaster</text>
+<text x="646" y="250" font-size="22" fill="#ffffff" text-anchor="middle">(our client)</text>
+<text x="640" y="398" font-size="34" font-weight="bold" fill="#b4530a" text-anchor="middle">₹700</text>
+<text x="640" y="566" font-size="34" font-weight="bold" fill="#b4530a" text-anchor="middle">15%</text>
+<polygon points="746,176 966,176 994,226 966,276 746,276 774,226" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="876" y="236" font-size="28" font-weight="bold" fill="#1b1a18" text-anchor="middle">Distributor</text>
+<text x="870" y="398" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">₹850</text>
+<text x="870" y="566" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">4%</text>
+<polygon points="976,176 1196,176 1224,226 1196,276 976,276 1004,226" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="1106" y="236" font-size="28" font-weight="bold" fill="#1b1a18" text-anchor="middle">Café</text>
+<text x="1100" y="398" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">₹6,000</text>
+<text x="1100" y="566" font-size="34" font-weight="bold" fill="#1b1a18" text-anchor="middle">8%</text>
+<text x="1100" y="430" font-size="22" fill="#6b675f" text-anchor="middle">(sold as about</text>
+<text x="1100" y="456" font-size="22" fill="#6b675f" text-anchor="middle">120 cups at ₹50)</text>
+<text x="56" y="636" font-size="22" fill="#6b675f">Operating margin = profit after all of that company’s own costs, as a share of its sales.</text>
+<text x="56" y="664" font-size="22" fill="#6b675f">A café’s main costs are rent and staff.</text>
+</svg>

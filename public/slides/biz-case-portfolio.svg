@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="56" y="92" font-size="34" font-weight="bold" fill="#1b1a18">Annapurna Foods: four business units, one investment budget</text>
+<line x1="56" y1="112" x2="1224" y2="112" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="158" y="568.0" font-size="22" text-anchor="end" fill="#6b675f">-5%</text>
+<line x1="170" y1="490.0" x2="1190" y2="490.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="158" y="498.0" font-size="22" text-anchor="end" fill="#6b675f">0%</text>
+<line x1="170" y1="420.0" x2="1190" y2="420.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="158" y="428.0" font-size="22" text-anchor="end" fill="#6b675f">5%</text>
+<text x="158" y="358.0" font-size="22" text-anchor="end" fill="#6b675f">10%</text>
+<line x1="170" y1="280.0" x2="1190" y2="280.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="158" y="288.0" font-size="22" text-anchor="end" fill="#6b675f">15%</text>
+<line x1="170" y1="210.0" x2="1190" y2="210.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="158" y="218.0" font-size="22" text-anchor="end" fill="#6b675f">20%</text>
+<line x1="170" y1="140.0" x2="1190" y2="140.0" stroke="#e2ded5" stroke-width="1"/>
+<text x="158" y="148.0" font-size="22" text-anchor="end" fill="#6b675f">25%</text>
+<line x1="170.0" y1="560" x2="170.0" y2="568" stroke="#6b675f" stroke-width="1.5"/>
+<text x="170.0" y="594" font-size="22" text-anchor="middle" fill="#6b675f">2.0x</text>
+<line x1="453.3" y1="560" x2="453.3" y2="568" stroke="#6b675f" stroke-width="1.5"/>
+<text x="453.3" y="594" font-size="22" text-anchor="middle" fill="#6b675f">1.5x</text>
+<line x1="736.7" y1="560" x2="736.7" y2="568" stroke="#6b675f" stroke-width="1.5"/>
+<text x="736.7" y="594" font-size="22" text-anchor="middle" fill="#6b675f">1.0x</text>
+<line x1="1020.0" y1="560" x2="1020.0" y2="568" stroke="#6b675f" stroke-width="1.5"/>
+<text x="1020.0" y="594" font-size="22" text-anchor="middle" fill="#6b675f">0.5x</text>
+<line x1="1190.0" y1="560" x2="1190.0" y2="568" stroke="#6b675f" stroke-width="1.5"/>
+<text x="1190.0" y="594" font-size="22" text-anchor="middle" fill="#6b675f">0.2x</text>
+<line x1="170" y1="140" x2="170" y2="560" stroke="#6b675f" stroke-width="1.5"/>
+<line x1="170" y1="560" x2="1190" y2="560" stroke="#6b675f" stroke-width="1.5"/>
+<line x1="736.7" y1="140" x2="736.7" y2="560" stroke="#6b675f" stroke-width="2" stroke-dasharray="8 6"/>
+<line x1="170" y1="350.0" x2="1190" y2="350.0" stroke="#6b675f" stroke-width="2" stroke-dasharray="8 6"/>
+<text transform="translate(84,350.0) rotate(-90)" font-size="22" text-anchor="middle" fill="#6b675f">Market growth per year</text>
+<text x="680.0" y="632" font-size="22" text-anchor="middle" fill="#6b675f">Relative market share (our share ÷ largest competitor’s)</text>
+<circle cx="283.3" cy="448.0" r="70.0" fill="#b4530a" fill-opacity="0.7" stroke="#b4530a" stroke-width="1.5"/>
+<text x="365.3" y="443.0" font-size="24" font-weight="bold" text-anchor="start" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Packaged snacks</text>
+<text x="365.3" y="471.0" font-size="22" text-anchor="start" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">₹400 cr revenue, 18% margin</text>
+<circle cx="510.0" cy="294.0" r="42.9" fill="#b4530a" fill-opacity="0.7" stroke="#b4530a" stroke-width="1.5"/>
+<text x="455.1" y="289.0" font-size="24" font-weight="bold" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Ready meals</text>
+<text x="455.1" y="317.0" font-size="22" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">₹150 cr revenue, 8% margin</text>
+<circle cx="1133.3" cy="182.0" r="27.1" fill="#b4530a" fill-opacity="0.7" stroke="#b4530a" stroke-width="1.5"/>
+<text x="1094.2" y="177.0" font-size="24" font-weight="bold" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Plant-based dairy</text>
+<text x="1094.2" y="205.0" font-size="22" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">₹60 cr revenue, -10% margin</text>
+<circle cx="1076.7" cy="518.0" r="38.3" fill="#b4530a" fill-opacity="0.7" stroke="#b4530a" stroke-width="1.5"/>
+<text x="1026.3" y="513.0" font-size="24" font-weight="bold" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Canned vegetables</text>
+<text x="1026.3" y="541.0" font-size="22" text-anchor="end" fill="#1b1a18" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">₹120 cr revenue, 2% margin</text>
+<text x="56" y="688" font-size="22" fill="#6b675f">Bubble size = revenue. Investment budget for next year: ₹100 cr.</text>
+</svg>

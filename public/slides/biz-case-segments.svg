@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="56" y="88" font-size="35" fill="#1b1a18" font-weight="bold">Who Meridian Bank's remittance customers are,</text>
+<text x="56" y="130" font-size="35" fill="#1b1a18" font-weight="bold">and where the profit comes from</text>
+<line x1="56" y1="150" x2="1224" y2="150" stroke="#1b1a18" stroke-width="1.5"/>
+<rect x="350" y="172" width="22" height="22" fill="#0b62c9"/>
+<text x="382" y="191" font-size="22" fill="#1b1a18">Share of customers</text>
+<rect x="610" y="172" width="22" height="22" fill="#b4530a"/>
+<text x="642" y="191" font-size="22" fill="#1b1a18">Share of profit</text>
+<text x="884" y="191" font-size="22" fill="#1b1a18" font-weight="bold">Price sensitivity</text>
+<line x1="56" y1="212" x2="1224" y2="212" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="56" y="273" font-size="24" fill="#1b1a18" font-weight="bold">Students and</text>
+<text x="56" y="303" font-size="24" fill="#1b1a18" font-weight="bold">young workers</text>
+<rect x="350" y="236" width="400" height="40" fill="#0b62c9"/>
+<text x="760" y="264" font-size="24" fill="#1b1a18" font-weight="bold">50%</text>
+<rect x="350" y="284" width="80" height="40" fill="#b4530a"/>
+<text x="440" y="312" font-size="24" fill="#1b1a18" font-weight="bold">10%</text>
+<text x="884" y="288" font-size="24" fill="#1b1a18" font-weight="bold">High</text>
+<line x1="56" y1="348" x2="1224" y2="348" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="56" y="409" font-size="24" fill="#1b1a18" font-weight="bold">Families sending</text>
+<text x="56" y="439" font-size="24" fill="#1b1a18" font-weight="bold">money monthly</text>
+<rect x="350" y="372" width="280" height="40" fill="#0b62c9"/>
+<text x="640" y="400" font-size="24" fill="#1b1a18" font-weight="bold">35%</text>
+<rect x="350" y="420" width="320" height="40" fill="#b4530a"/>
+<text x="680" y="448" font-size="24" fill="#1b1a18" font-weight="bold">40%</text>
+<text x="884" y="424" font-size="24" fill="#1b1a18" font-weight="bold">Medium</text>
+<line x1="56" y1="484" x2="1224" y2="484" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="56" y="560" font-size="24" fill="#1b1a18" font-weight="bold">Small businesses</text>
+<rect x="350" y="508" width="120" height="40" fill="#0b62c9"/>
+<text x="480" y="536" font-size="24" fill="#1b1a18" font-weight="bold">15%</text>
+<rect x="350" y="556" width="400" height="40" fill="#b4530a"/>
+<text x="760" y="584" font-size="24" fill="#1b1a18" font-weight="bold">50%</text>
+<text x="884" y="530" font-size="24" fill="#1b1a18" font-weight="bold">Low</text>
+<text x="884" y="560" font-size="22" fill="#1b1a18">(value speed, credit</text>
+<text x="884" y="588" font-size="22" fill="#1b1a18">and support)</text>
+<line x1="56" y1="620" x2="1224" y2="620" stroke="#e2ded5" stroke-width="1.5"/>
+<line x1="350" y1="224" x2="350" y2="608" stroke="#6b675f" stroke-width="1.5"/>
+<text x="56" y="666" font-size="22" fill="#6b675f">Meridian's fee: 3.0% of the amount sent. New app-only rival SwiftSend: 0.5%, marketing mainly to students.</text>
+</svg>

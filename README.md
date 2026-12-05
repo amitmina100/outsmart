@@ -88,9 +88,10 @@ server.
 
 - `questions.json` holds the question bank: scenario questions about agent memory, agent building
   and forward-deployed work (scoping, automating, rolling out and securing agents at a customer).
-  The bank has 108 questions. It also has non-technical questions: consulting cases, banking (credit and valuation, spreadsheet
+  The bank has 116 questions. It also has non-technical questions: consulting cases, banking (credit and valuation, spreadsheet
   and slide snapshots), law (hypothetical cases on general principles), writing and film (shot lists).
   Set `"wrap": true` in a question's `context` when its exhibit is prose and should wrap, not scroll.
+  Set `"slide": "<name>.svg"` to show a slide image from `public/slides/` to players; `exhibit` then holds the text version of the slide that models receive.
   Each has a `context` with an `exhibit` (a trace, memory store, tool list or diagram, as plain text so
   people and models see exactly the same thing), a pointed question about it, and a `rubric` that only
   the judge sees. Edit this file to add or swap questions.

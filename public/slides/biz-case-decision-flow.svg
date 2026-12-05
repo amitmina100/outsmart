@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="56" y="80" font-size="36" font-weight="bold" fill="#1b1a18">How FreshKart responds when a competitor cuts a price</text>
+<line x1="56" y1="102" x2="1224" y2="102" stroke="#1b1a18" stroke-width="2"/>
+<defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto"><path d="M0,0 L16,7 L0,14 Z" fill="#6b675f"/></marker></defs>
+<rect x="96" y="126" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="256.0" y="167" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="256.0" dy="0">Store manager spots the</tspan><tspan x="256.0" dy="28">competitor's promotion</tspan></text>
+<text x="256.0" y="250" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 0</text>
+<line x1="422" y1="174.0" x2="474" y2="174.0" stroke="#6b675f" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="480" y="126" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="640.0" y="167" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="640.0" dy="0">Regional manager reviews</tspan><tspan x="640.0" dy="28">and forwards</tspan></text>
+<text x="640.0" y="250" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 3</text>
+<line x1="806" y1="174.0" x2="858" y2="174.0" stroke="#6b675f" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="864" y="126" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="1024.0" y="167" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="1024.0" dy="0">Head-office category team</tspan><tspan x="1024.0" dy="28">analyses</tspan></text>
+<text x="1024.0" y="250" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 10</text>
+<rect x="96" y="298" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="256.0" y="339" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="256.0" dy="0">Pricing committee decides</tspan><tspan x="256.0" dy="28">(meets once a month)</tspan></text>
+<text x="256.0" y="422" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 25</text>
+<line x1="422" y1="346.0" x2="474" y2="346.0" stroke="#6b675f" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="480" y="298" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="640.0" y="339" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="640.0" dy="0">Finance approves the</tspan><tspan x="640.0" dy="28">margin impact</tspan></text>
+<text x="640.0" y="422" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 32</text>
+<line x1="806" y1="346.0" x2="858" y2="346.0" stroke="#6b675f" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="864" y="298" width="320" height="96" fill="#f3efe8" stroke="#1b1a18" stroke-width="1.5"/>
+<text x="1024.0" y="339" font-size="22" text-anchor="middle" fill="#1b1a18"><tspan x="1024.0" dy="0">IT updates prices</tspan><tspan x="1024.0" dy="28">in stores</tspan></text>
+<text x="1024.0" y="422" font-size="24" font-weight="bold" text-anchor="middle" fill="#1b1a18">Day 40</text>
+<path d="M1190,174.0 H1214 V276 H66 V346.0 H90" fill="none" stroke="#6b675f" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="56" y="452" width="1168" height="188" fill="#f3efe8"/>
+<text x="76" y="510" font-size="24" font-weight="bold" fill="#b4530a">FreshKart: 40 days</text>
+<rect x="384" y="478" width="800.0" height="48" fill="#b4530a"/>
+<text x="76" y="598" font-size="24" font-weight="bold" fill="#0b62c9">Main competitor: 7 days</text>
+<rect x="384" y="566" width="140.0" height="48" fill="#0b62c9"/>
+<line x1="384" y1="466" x2="384" y2="626" stroke="#6b675f" stroke-width="2"/>
+<text x="56" y="686" font-size="22" fill="#6b675f">In 2025, 9 of 10 requests were approved unchanged. FreshKart has 6 regions and 240 stores.</text>
+</svg>

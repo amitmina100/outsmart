@@ -590,7 +590,8 @@
     "context": {
       "label": "Slide",
       "title": "A slide going to the board tomorrow",
-      "exhibit": "SLIDE TITLE:\n\"Customer satisfaction is improving\n after the redesign\"\n\n               Q1      Q2      Q3*     Q4\nNPS            31      30      29      38\nResponses   4,100   3,900   4,000     620\n\n* redesign launched at the start of Q3\nSource: in-app survey. From Q4 the survey is shown\nonly to users who have just completed a purchase."
+      "exhibit": "SLIDE TITLE:\n\"Customer satisfaction is improving\n after the redesign\"\n\n               Q1      Q2      Q3*     Q4\nNPS            31      30      29      38\nResponses   4,100   3,900   4,000     620\n\n* redesign launched at the start of Q3\nSource: in-app survey. From Q4 the survey is shown\nonly to users who have just completed a purchase.",
+      "slide": "biz-nps-slide.svg"
     },
     "text": "You are reviewing this slide before the board sees it. What is wrong with it, and what title would you put on it instead?",
     "rubric": "Strong answers spot that the Q4 number is not comparable: the survey method changed (only users who just bought are asked, and responses dropped from about 4,000 to 620), so the jump from 29 to 38 is most likely selection bias, since recent buyers are happier. They also notice the redesign launched in Q3, when NPS was flat or slightly down (30 to 29), so the only like-for-like quarter after the redesign shows no improvement, and the title claims a cause the data does not support. A good rewrite states what the data can bear, for example 'NPS flat through the redesign; Q4 not comparable because the survey changed', and proposes re-running Q4 with the old method or showing purchasers only across all quarters. Answers that only criticise formatting or accept the trend are weak."
@@ -898,7 +899,8 @@
     "context": {
       "label": "Deal slide",
       "title": "\"₹50 crore of cost synergies a year\"",
-      "exhibit": "Source                               Yearly saving\nClose one of two head offices            ₹20 cr\nCombined purchasing                      ₹15 cr\nCross-selling to each other's            ₹15 cr\n  customers\nTotal \"cost synergies\"                   ₹50 cr\n\nOne-time integration cost                ₹40 cr"
+      "exhibit": "Source                               Yearly saving\nClose one of two head offices            ₹20 cr\nCombined purchasing                      ₹15 cr\nCross-selling to each other's            ₹15 cr\n  customers\nTotal \"cost synergies\"                   ₹50 cr\n\nOne-time integration cost                ₹40 cr\n\nNote: timing of the savings is not shown.",
+      "slide": "biz-synergies.svg"
     },
     "text": "You are advising the buyer's board. How much of the ₹50 crore would you count on, and what is missing from this slide?",
     "rubric": "Strong answers rank the three by reliability. Closing a head office is within management's control and the most believable, though it takes time and severance. Purchasing savings are plausible but usually only partly achieved and depend on suppliers. Cross-selling is not a cost saving at all: it is extra revenue, the least reliable kind of synergy, and ₹15 crore of revenue is not ₹15 crore of profit. A sensible answer counts most of the first, a portion of the second and little or none of the third, landing well below ₹50 crore (a reasoned figure in the range of ₹25 to ₹35 crore is fine). Missing from the slide: when the savings arrive (year one is likely negative after the ₹40 crore integration cost), the risk of losing customers or staff during integration, and who is accountable. Answers that accept ₹50 crore or reject everything without distinguishing the items are weak."
@@ -1863,5 +1865,149 @@
     },
     "text": "Where should checks go in a pipeline like this, and what kind of check would have caught this particular error? Say what the last agent should have done differently.",
     "rubric": "Strong answers see that in a chain every agent trusts its input, so one early mistake is carried forward and made to look more reliable at each step: the final report states a wrong figure with confidence. Checks belong at the point where errors enter and before anything irreversible: validate the extractor's output before it is used, and gate the payment recommendation. Checks that would have caught this: compare the extracted total with the sum of the invoice's line items; read the figure twice by different means and compare; sanity limits such as flagging a total far outside this supplier's usual range or the purchase order amount; keeping the source text beside each extracted value so later steps can see it. Simple code checks are better than another agent's opinion here. The report writer should not recommend immediate payment on an unverified number: it should show the source, state any mismatch, and send unusual amounts for human approval. Answers that say only 'add a reviewer agent' or blame the extractor alone are weak."
+  },
+  {
+    "id": "biz-case-market-entry",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "Himalayan Leaf picks its first export market",
+      "body": "Himalayan Leaf sells premium single-estate teas in India: ₹200 crore (about US$25 million) of revenue, a loyal following, and a founder who wants to \"be in London by next year\". The board has approved US$3 million for a first move abroad and asked you to choose between the UK and the UAE. The company has never exported, has no overseas staff, and sells in India through its own website and upmarket grocers.",
+      "slide": "biz-case-market-entry.svg",
+      "exhibit": "SLIDE: \"Two candidate markets for Himalayan Leaf's first export launch\"\n\n                                   UK              UAE\nSpecialty tea market (per year)    US$900 M        US$120 M\nMarket growth (per year)           2%              9%\nShare held by the top 3 brands     65%             30%\nTypical retail price               US$40 per kg    US$55 per kg\nWhere it sells                     4 supermarket   Many small\n                                   chains hold     retailers,\n                                   70% of grocery  gifting,\n                                                   duty-free\nIndian-origin residents            1.9 M           3.5 M\nCost to launch (first 2 years)     US$6 M          US$1.5 M\n\nNote: Himalayan Leaf has revenue of US$25 M, all in India.\nThe board has approved US$3 M for international expansion."
+    },
+    "text": "Which market should Himalayan Leaf enter first? Give your recommendation, the three facts on the slide that drive it, and what would have to be true for you to change your answer.",
+    "rubric": "Strong answers recommend the UAE first and reason from the constraints, not from market size. The UK launch costs US$6 M, twice the approved budget, while the UAE costs US$1.5 M and leaves room to learn and to fund a second step. The UAE is growing faster (9% against 2%), is less locked up (top three brands hold 30% against 65%, and UK grocery is controlled by four chains a newcomer must win over), supports a higher price, and has a large Indian-origin population that already knows the product: a natural first customer base, plus gifting and duty-free suited to a premium brand. For a company that has never exported, the smaller market is a cheaper place to make mistakes. Good answers acknowledge the UK is the bigger prize (even a small share is worth more than a large share of US$120 M) and treat it as the second move. What would change the answer: a way into the UK that fits the budget (online-only, a distributor or retail partner who carries the cost), a larger budget, or evidence the UAE market is too small or too dependent on one community to matter. Answers that choose the UK because it is bigger or because the founder wants London, without addressing cost and concentration, are weak."
+  },
+  {
+    "id": "biz-case-portfolio",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "Annapurna Foods: where should next year's money go?",
+      "body": "Annapurna Foods is a family-controlled packaged-food group with four business units, each run by a different member of the family. Next year's investment budget is ₹100 crore. The chairman proposes giving each unit ₹25 crore: \"Everyone gets the same. It is fair, and it keeps the peace.\" The CEO has asked you for an independent view before the board meets.",
+      "slide": "biz-case-portfolio.svg",
+      "exhibit": "SLIDE: \"Annapurna Foods: four business units, one investment budget\"\n(a chart of market growth against relative market share; relative\nshare = our share divided by the largest competitor's share)\n\nUnit                 Relative   Market    Revenue    Operating\n                     share      growth               margin\nPackaged snacks      1.8x       3%        ₹400 cr    18%\nReady meals          1.4x       14%       ₹150 cr    8%\nPlant-based dairy    0.3x       22%       ₹60 cr     -10%\nCanned vegetables    0.4x       -2%       ₹120 cr    2%\n\nNote: investment budget for next year is ₹100 cr."
+    },
+    "text": "How would you divide the ₹100 crore, and what do you say about each of the four units? Explain why an equal split is or is not the right answer.",
+    "rubric": "Strong answers read each unit by its position and reject the equal split because the units need different things. Packaged snacks is the large, profitable leader in a slow market: it generates most of the group's cash (about ₹72 crore of profit) and needs only enough to defend its position, not growth money. Ready meals leads a fast-growing market at a modest margin: this is where investment most clearly earns a return and it should get the largest share. Plant-based dairy is in the fastest market but is a small, loss-making follower at 0.3x the leader: the honest choice is either to invest heavily enough to become a real contender or to partner or exit; ₹25 crore is probably too little to change its position and too much to waste. Canned vegetables is a weak player in a shrinking market on a 2% margin: no growth investment; run it for cash, fix or sell. A reasoned allocation (for example most to ready meals, a decisive amount or none to plant-based dairy, maintenance only for snacks, nothing for canned vegetables) beats any equal split. Good answers add caveats: check whether the units share factories, brands or distribution before selling one, and handle the family politics (fairness can be shown in other ways than capital). Answers that only apply labels, or that accept the equal split, are weak."
+  },
+  {
+    "id": "biz-case-profit-tree",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "FitHub gyms: profit is down 30% and the CEO wants cost cuts",
+      "body": "FitHub runs 40 gyms in six cities. Last year it ran its biggest ever membership drive and ended the year with more members than it has ever had, yet operating profit fell from ₹20 crore to ₹14 crore. The CEO's reaction: \"Costs have crept up. I want a 10% cost reduction in every gym by March.\" Before agreeing, the CFO asks you to look at where the profit actually went.",
+      "slide": "biz-case-profit-tree.svg",
+      "exhibit": "SLIDE: \"FitHub gyms: profit fell 30% last year\"\n(a driver tree; each line shows last year -> this year)\n\nOperating profit                 ₹20 cr -> ₹14 cr   (-30%)\n  Revenue                        ₹100 cr -> ₹96 cr  (-4%)\n    Members                      50,000 -> 53,000   (+6%)\n    Revenue per member           ₹20,000 -> ₹18,100 (-9%)\n      Membership fees            ₹70 cr -> ₹74 cr   (+6%)\n      Personal training, extras  ₹30 cr -> ₹22 cr   (-27%)\n  Costs                          ₹80 cr -> ₹82 cr   (+3%)\n    Rent                         ₹35 cr -> ₹36 cr\n    Staff                        ₹30 cr -> ₹31 cr\n    Trainers' pay                ₹10 cr -> ₹10 cr\n    Other                        ₹5 cr -> ₹5 cr\n\nNote: the membership fee is unchanged at ₹14,000 a year.\n3,000 net new members joined through a 50%-off first-year campaign."
+    },
+    "text": "Where did the profit go? Say what the tree shows, whether the CEO's cost-cutting plan addresses it, and which two things you would investigate next.",
+    "rubric": "Strong answers follow the tree to the one branch that explains the fall. Profit dropped ₹6 crore; costs rose only ₹2 crore (3%), so costs are not the main story. Revenue fell ₹4 crore even though members grew 6%, because revenue per member fell 9%. Membership fees rose in line with members; the whole decline is in personal training and extras, down ₹8 crore (27%). So the problem is that members are buying far less of the high-value add-on, and a 10% across-the-board cost cut misses it; worse, cutting trainers or service would deepen it. Sharp answers notice two further clues: trainers' pay stayed flat while training revenue fell 27% (trainers are under-used, or good ones left and capacity fell), and the new members came through a half-price campaign (likely price-sensitive people who do not buy extras; and if they paid half the ₹14,000 fee, fee income from existing members may be hiding churn). Next investigations, any two with a reason: training revenue by gym and by member cohort (new discount joiners against older members); trainer numbers, turnover and booked hours; whether existing members cut back and why (price, app-based alternatives, schedule); retention of the discount cohort at renewal. Answers that endorse cost cuts, or stop at 'revenue per member fell', are weak."
+  },
+  {
+    "id": "biz-case-segments",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "Meridian Bank and the app that charges 0.5%",
+      "body": "Meridian Bank earns steady fees from customers sending money abroad, charging 3% of the amount sent. A new app-only rival, SwiftSend, has launched at 0.5% with heavy advertising on campuses and social media. In its first six months Meridian lost 8% of its remittance customers. The head of retail banking wants to act at once: \"Match their price for everyone before we lose the lot.\"",
+      "slide": "biz-case-segments.svg",
+      "exhibit": "SLIDE: \"Who Meridian Bank's remittance customers are, and where\nthe profit comes from\"\n\nSegment                          Share of    Share of   Price\n                                 customers   profit     sensitivity\nStudents and young workers       50%         10%        High\nFamilies sending money monthly   35%         40%        Medium\nSmall businesses                 15%         50%        Low (value\n                                                        speed, credit\n                                                        and support)\n\nNote: Meridian's fee is 3.0% of the amount sent. The new app-only\nrival SwiftSend charges 0.5% and markets mainly to students."
+    },
+    "text": "Should Meridian match SwiftSend's price for everyone? Recommend a response, segment by segment, and say what you would watch to know whether it is working.",
+    "rubric": "Strong answers reject a blanket price match because of where the profit sits. The customers most at risk (students and young workers) are half the customer base but only 10% of profit; 90% of profit comes from families and small businesses, who are less price-sensitive and are not SwiftSend's target. Cutting the fee from 3% to 0.5% for everyone would give up about five-sixths of fee income across the whole business to defend the least profitable tenth. A segmented response: for students, either accept some loss or compete narrowly with a low-cost, app-only product or a separate brand priced near the rival, so the discount does not leak to other segments; for families, a modest, targeted defence (loyalty pricing for regular senders, a better app, fee caps) because they are the next group SwiftSend will come for and hold 40% of profit; for small businesses, compete on what they value (speed, credit, support, bundled services) and do not discount. Good answers note that today's students become tomorrow's families and businesses, so ignoring them entirely has a long-term cost, and ask what the 8% who left looked like. What to watch: which segments the leavers come from, profit per segment not customer count, and whether SwiftSend starts targeting families or businesses. Answers that match the price, or that say 'do nothing' without the segment logic, are weak."
+  },
+  {
+    "id": "biz-case-growth-options",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "Nidra mattresses: four ways to grow",
+      "body": "Nidra sells mattresses online in India. After five years of fast growth, revenue has reached ₹150 crore and growth has slowed to 4%. The board wants a plan to add at least ₹50 crore of revenue within three years and leans towards \"the option with the biggest number\". Nidra has ₹30 crore to invest and does not want to raise outside money this year.",
+      "slide": "biz-case-growth-options.svg",
+      "exhibit": "SLIDE: \"Four growth options for Nidra mattresses\"\n(a 2x2 grid: existing or new products, existing or new markets)\n\nA. Existing products, existing market (India):\n   Sell more mattresses online (better conversion, referrals)\n   Extra revenue ₹20 cr · Investment ₹3 cr · Risk: low\nB. New products, existing market (India):\n   Pillows, bedding and bed frames for existing customers\n   Extra revenue ₹35 cr · Investment ₹8 cr · Risk: low to medium\nC. Existing products, new markets:\n   Launch mattresses in Southeast Asia\n   Extra revenue ₹60 cr · Investment ₹40 cr · Risk: high\nD. New products, new markets:\n   Furniture supply contracts for hotels abroad\n   Extra revenue ₹80 cr · Investment ₹70 cr · Risk: very high\n\nNote: Nidra today has revenue of ₹150 cr and growth has slowed\nto 4%. Cash available to invest: ₹30 cr. A customer buys a\nmattress about once every 8 years."
+    },
+    "text": "Which option or combination should Nidra pursue to reach the board's target, and in what order? Explain why you are not simply picking the biggest number.",
+    "rubric": "Strong answers start from the cash constraint and from risk. C (₹40 crore) and D (₹70 crore) cannot be funded from ₹30 crore at all, and they are the riskiest: new countries, and in D's case a new product, new customers and a different way of selling all at once. A and B together cost ₹11 crore, carry the lowest risk, and promise ₹55 crore of extra revenue, which meets the ₹50 crore target with ₹19 crore left over. The return per rupee invested is far higher too (about ₹5 of revenue per rupee for A and B, against 1.5 for C and about 1.1 for D). B matters strategically: a mattress is bought once every eight years, so without other products each customer is won once and lost; bedding and accessories turn existing customers into repeat buyers. A sensible sequence: do A at once, launch B to the existing customer base, and use part of the remaining cash for a small, cheap test of C (one country, online only, or through a partner) to learn before committing; drop D. Good answers treat the revenue figures as estimates that deserve a discount for risk, and note that extra revenue is not profit. Answers that pick D or C for size, or choose A and B without tying it to cash, risk and repeat purchase, are weak."
+  },
+  {
+    "id": "biz-case-value-chain",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "A coffee roaster wants to buy cafés",
+      "body": "Kaveri Roasters buys green coffee, roasts and packs it, and sells it to distributors who supply cafés and hotels. The owner has studied where the money goes and is convinced the company sits in the wrong place: \"We sell a kilo for ₹700 and the café turns it into ₹6,000. They capture nearly all the value. Let's buy a chain of 15 cafés and keep it for ourselves.\" The chain is for sale at ₹45 crore; Kaveri's own profit is ₹6 crore a year.",
+      "slide": "biz-case-value-chain.svg",
+      "exhibit": "SLIDE: \"From farm to cup: who gets the money for one kilogram\nof coffee\"\n(a chain of five stages, left to right)\n\nStage                  Sells for (per kg)        Operating margin\nFarmer                 ₹250                      10%\nExporter               ₹320                      5%\nRoaster (our client)   ₹700                      15%\nDistributor            ₹850                      4%\nCafé                   ₹6,000 (sold as about     8%\n                       120 cups at ₹50)\n\nNote: operating margin = profit after all of that company's own\ncosts, as a share of its sales. A café's main costs are rent and\nstaff."
+    },
+    "text": "Is the owner right that cafés \"capture nearly all the value\"? Assess the plan to buy the café chain and suggest what Kaveri should consider instead or first.",
+    "rubric": "Strong answers separate revenue from profit. The café does collect most of the money (₹6,000 against ₹850 paid for the coffee), but it keeps only 8% of its sales as profit after rent and staff, while the roaster keeps 15% of its own. Per kilogram the café earns more rupees of profit (about ₹480 against about ₹105), but only by running a completely different business: property, service staff, locations, long hours, high fixed costs. The coffee itself is a small part of what a café sells. So the owner has confused where the revenue lands with where easy profit lies. On the deal: ₹45 crore is seven and a half years of Kaveri's entire profit, for a business it has no experience running; buying cafés also puts Kaveri in competition with the cafés it supplies through distributors, which may cost it existing sales. When it could make sense: to secure demand, build a consumer brand, or if the chain is well run and fairly priced on its own profit. Better first steps: sell direct to cafés and hotels to capture the distributor's step, launch branded retail packs or subscriptions, open one or two showcase cafés to learn, or supply the chain under a long contract. Answers that accept 'the café captures the value' or reject the idea without the margin reasoning are weak."
+  },
+  {
+    "id": "biz-case-price-waterfall",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "Polymax wants a 5% price rise",
+      "body": "Polymax makes plastic packaging for food companies. Profit is under pressure from raw-material costs, and the CEO plans to announce a 5% increase in list prices to all 400 customers next month. The sales director is nervous about losing accounts. Before the announcement, the CFO shares an analysis of what customers actually pay.",
+      "slide": "biz-case-price-waterfall.svg",
+      "exhibit": "SLIDE: \"Polymax: from list price to the price we actually keep\"\n(a waterfall chart, list price = 100)\n\nList price                          100\nInvoice discount                    -12\nVolume rebate                        -6\nPromotions                           -5\nFreight we absorb                    -4\nLate payment / extended terms        -3\nPocket price (what we keep)          70\n\n- Discounts are set by each salesperson. No approval is needed\n  below 20%.\n- Analysis of 400 customers: the size of the discount shows no\n  link to how much the customer buys.\n\nNote: Polymax's operating margin is 8% of pocket price."
+    },
+    "text": "Is a 5% list-price increase the best way to raise profit here? Say what the slide reveals, what you would do instead or as well, and roughly how much is at stake.",
+    "rubric": "Strong answers see that Polymax's problem is not its list price but the 30% that leaks away between list and pocket price, through five different give-aways that nobody controls: salespeople set discounts freely up to 20%, and discounts bear no relation to how much a customer buys, so small customers may be getting big-customer terms. A list-price rise works on the wrong number: it lands hardest on the customers who pay closest to list (the least-discounted, often the most loyal), and salespeople can simply discount it away. Better: manage the pocket price. Tie discounts and rebates to volume and to behaviour, set approval limits and targets on pocket price not sales volume, charge for freight below a minimum order, enforce payment terms, and start with the outliers (small customers with large discounts). On the stakes: with an operating margin of 8% of pocket price, each one point of pocket price recovered adds about one-eighth to profit (roughly 12%), provided volume holds; recovering even three of the 30 points would raise profit by more than a third, far more reliably than a headline increase that may not stick. Good answers still allow a selective list-price move where raw-material costs justify it. Answers that only debate 5% against losing customers, without the leakage, are weak."
+  },
+  {
+    "id": "biz-case-decision-flow",
+    "category": "Consulting",
+    "tags": [
+      "Consulting",
+      "Case study",
+      "Slides"
+    ],
+    "context": {
+      "label": "Case study",
+      "title": "FreshKart takes 40 days to answer a price cut",
+      "body": "FreshKart is a grocery chain with 240 stores in six regions. Two years ago, after one regional manager's deep discounting caused a large loss, head office took control of every price change. Since then margins have been stable, but FreshKart has been losing shoppers in towns where a fast-moving competitor runs local promotions. The CEO asks: \"How do we get faster without going back to the chaos we had before?\"",
+      "slide": "biz-case-decision-flow.svg",
+      "exhibit": "SLIDE: \"How FreshKart responds when a competitor cuts a price\"\n(a process flow with the day each step is reached)\n\nDay 0    Store manager spots the competitor's promotion\nDay 3    Regional manager reviews and forwards\nDay 10   Head-office category team analyses\nDay 25   Pricing committee decides (meets once a month)\nDay 32   Finance approves the margin impact\nDay 40   IT updates prices in stores\n\nFreshKart: 40 days.   Main competitor: 7 days.\n\nNote: in 2025, 9 of 10 requests were approved unchanged.\nFreshKart has 6 regions and 240 stores."
+    },
+    "text": "Redesign this process. Say who should decide what, which steps you would remove or change, and what safeguards stop a repeat of the earlier loss.",
+    "rubric": "Strong answers use the key fact that nine in ten requests are approved unchanged: head office is adding 40 days of delay to decisions it almost never alters, so most of this can be delegated safely. A good redesign moves routine responses to the people closest to the customer, inside limits set centrally. For example: regional managers (or store managers for small moves) may match a competitor's promotion within a set band (a maximum price cut, a list of products, a time limit, a regional margin budget) without asking anyone; only requests outside the band go to head office, to a small group that can decide within days, not a monthly committee. Finance moves from approving each request beforehand to setting the limits and reviewing results afterwards. Price updates are made quick to execute. Head office keeps what it is good at: rules, pricing strategy, analysis of patterns. Safeguards against a repeat of the earlier loss: hard limits on depth and duration, a margin budget per region that cannot be exceeded, automatic alerts, weekly review of what was done, and consequences or tighter limits for anyone who abuses the freedom. Good answers suggest piloting in one or two regions and measuring response time, sales and margin. Answers that only say 'decentralise' or 'meet more often', without limits and review, are weak."
   }
 ]

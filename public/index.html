@@ -136,7 +136,11 @@
   .ctx a { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--text-2); text-underline-offset: 3px; }
   .exhibit { margin: 10px 0 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; line-height: 1.55; color: var(--text); overflow-x: auto; white-space: pre; tab-size: 2; }
   /* interactive exhibit: a small repository the player marks, adds a line to, or reorders */
-  .bubble.wide { width: min(860px, 100%); max-width: 100%; }
+  .bubble.wide, .bubble.has-slide { width: min(860px, 100%); max-width: 100%; }
+  #ctxBody { white-space: pre-line; margin: 6px 0 0; }
+  .ctx a.slide-wrap { display: block; margin-top: 10px; border: 1px solid var(--border-strong); border-radius: 8px; overflow-x: auto; background: #fff; line-height: 0; }
+  .slide-wrap img { display: block; width: 100%; height: auto; }
+  .slide-toggle { display: block; margin-top: 4px; text-decoration: underline; text-underline-offset: 3px; }
   .repo { margin-top: 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); overflow: hidden; font-size: 12.5px; }
   .repo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); font-size: 12px; }
   .repo-name { display: flex; align-items: center; gap: 7px; color: var(--text); font-weight: 500; }
@@ -394,6 +398,7 @@
     .code-card, .account { grid-template-columns: 1fr; }
     .exhibit { font-size: 10.5px; padding: 10px; }
     .exhibit.wrap { font-size: 14px; padding: 12px; }
+    .slide-wrap img { width: 640px; max-width: none; }
     .repo { font-size: 11px; }
     .ln { grid-template-columns: 16px 24px 1fr; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 8px; }
     .code-in { display: block; }
@@ -591,6 +596,8 @@
               <div class="ctx-label" id="ctxLabel"></div>
               <div class="ctx-title" id="ctxTitle"></div>
               <p id="ctxBody"></p>
+              <a class="slide-wrap" id="ctxSlideWrap" target="_blank" rel="noopener" title="Open the slide full size" hidden><img id="ctxSlide" alt="" width="1280" height="720"></a>
+              <button type="button" class="link-btn slide-toggle" id="ctxSlideText" hidden>Show the slide as text</button>
               <pre class="exhibit mono" id="ctxExhibit"></pre>
               <div class="repo mono" id="repo" hidden></div>
               <a class="mono" id="ctxUrl" target="_blank" rel="noopener"></a>
@@ -871,7 +878,15 @@ function drawQuestion(q, action, locked) {
     $('ctxLabel').textContent = c.label;
     $('ctxTitle').textContent = c.title;
     $('ctxBody').hidden = !c.body; $('ctxBody').textContent = c.body || '';
-    $('ctxExhibit').hidden = !c.exhibit; $('ctxExhibit').textContent = c.exhibit || ''; $('ctxExhibit').classList.toggle('wrap', !!c.wrap);
+    $('ctxExhibit').textContent = c.exhibit || ''; $('ctxExhibit').classList.toggle('wrap', !!c.wrap);
+    // A slide is shown as an image; its text version (what the models are given) sits behind a toggle.
+    const slide = c.slide ? '/slides/' + c.slide : '';
+    $('ctxSlideWrap').hidden = !slide; $('ctxSlideText').hidden = !slide;
+    if (slide) { $('ctxSlide').src = slide; $('ctxSlide').alt = 'Slide: ' + c.title; $('ctxSlideWrap').href = slide; }
+    $('ctxExhibit').hidden = !c.exhibit || !!slide;
+    $('ctxSlideText').textContent = 'Show the slide as text';
+    $('ctxSlideText').onclick = () => { const x = $('ctxExhibit'); x.hidden = !x.hidden; $('ctxSlideText').textContent = x.hidden ? 'Show the slide as text' : 'Hide the text version'; };
+    $('bubble').classList.toggle('has-slide', !!slide);
     $('ctxUrl').hidden = !c.url;
     if (c.url) { $('ctxUrl').href = c.url; $('ctxUrl').textContent = c.url.replace('https://', ''); }
   }

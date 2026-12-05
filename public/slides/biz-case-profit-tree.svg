@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="56" y="92" font-size="36" fill="#1b1a18" font-weight="bold">FitHub gyms: profit fell 30% last year</text>
+<line x1="56" y1="112" x2="1224" y2="112" stroke="#1b1a18" stroke-width="1.5"/>
+<path d="M270 381 H298 M298 236 V526 M298 236 H326 M298 526 H326" fill="none" stroke="#6b675f" stroke-width="2"/>
+<path d="M540 236 H568 M568 178 V294 M568 178 H596 M568 294 H596" fill="none" stroke="#6b675f" stroke-width="2"/>
+<path d="M846 294 H874 M874 236 V352 M874 236 H902 M874 352 H902" fill="none" stroke="#6b675f" stroke-width="2"/>
+<path d="M540 526 H568 M568 526 V526 M568 526 H596" fill="none" stroke="#6b675f" stroke-width="2"/>
+<rect x="56" y="331" width="214" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="70" y="362" font-size="22" fill="#1b1a18" font-weight="bold">Operating profit</text>
+<text x="70" y="391" font-size="22" fill="#1b1a18">₹20 cr → ₹14 cr</text>
+<text x="70" y="419" font-size="22" fill="#b42318" font-weight="bold">-30%</text>
+<rect x="326" y="186" width="214" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="340" y="217" font-size="22" fill="#1b1a18" font-weight="bold">Revenue</text>
+<text x="340" y="246" font-size="22" fill="#1b1a18">₹100 cr → ₹96 cr</text>
+<text x="340" y="274" font-size="22" fill="#b42318" font-weight="bold">-4%</text>
+<rect x="326" y="476" width="214" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="340" y="507" font-size="22" fill="#1b1a18" font-weight="bold">Costs</text>
+<text x="340" y="536" font-size="22" fill="#1b1a18">₹80 cr → ₹82 cr</text>
+<text x="340" y="564" font-size="22" fill="#1b1a18" font-weight="bold">+3%</text>
+<rect x="596" y="128" width="250" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="610" y="159" font-size="22" fill="#1b1a18" font-weight="bold">Members</text>
+<text x="610" y="188" font-size="22" fill="#1b1a18">50,000 → 53,000</text>
+<text x="610" y="216" font-size="22" fill="#1a7f37" font-weight="bold">+6%</text>
+<rect x="596" y="244" width="250" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="610" y="275" font-size="22" fill="#1b1a18" font-weight="bold">Revenue per member</text>
+<text x="610" y="304" font-size="22" fill="#1b1a18">₹20,000 → ₹18,100</text>
+<text x="610" y="332" font-size="22" fill="#b42318" font-weight="bold">-9%</text>
+<rect x="902" y="186" width="322" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="916" y="217" font-size="22" fill="#1b1a18" font-weight="bold">Membership fees</text>
+<text x="916" y="246" font-size="22" fill="#1b1a18">₹70 cr → ₹74 cr</text>
+<text x="916" y="274" font-size="22" fill="#1a7f37" font-weight="bold">+6%</text>
+<rect x="902" y="302" width="322" height="100" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="916" y="333" font-size="22" fill="#1b1a18" font-weight="bold">Personal training and extras</text>
+<text x="916" y="362" font-size="22" fill="#1b1a18">₹30 cr → ₹22 cr</text>
+<text x="916" y="390" font-size="22" fill="#b42318" font-weight="bold">-27%</text>
+<rect x="596" y="436" width="440" height="180" rx="10" fill="#f3efe8" stroke="#e2ded5" stroke-width="1.5"/>
+<text x="610" y="466" font-size="22" fill="#1b1a18" font-weight="bold">Rent</text>
+<text x="1022" y="466" font-size="22" fill="#1b1a18" text-anchor="end">₹35 cr → ₹36 cr</text>
+<line x1="597" y1="481" x2="1035" y2="481" stroke="#ffffff" stroke-width="3"/>
+<text x="610" y="511" font-size="22" fill="#1b1a18" font-weight="bold">Staff</text>
+<text x="1022" y="511" font-size="22" fill="#1b1a18" text-anchor="end">₹30 cr → ₹31 cr</text>
+<line x1="597" y1="526" x2="1035" y2="526" stroke="#ffffff" stroke-width="3"/>
+<text x="610" y="556" font-size="22" fill="#1b1a18" font-weight="bold">Trainers' pay</text>
+<text x="1022" y="556" font-size="22" fill="#1b1a18" text-anchor="end">₹10 cr → ₹10 cr</text>
+<line x1="597" y1="571" x2="1035" y2="571" stroke="#ffffff" stroke-width="3"/>
+<text x="610" y="601" font-size="22" fill="#1b1a18" font-weight="bold">Other</text>
+<text x="1022" y="601" font-size="22" fill="#1b1a18" text-anchor="end">₹5 cr → ₹5 cr</text>
+<text x="56" y="654" font-size="22" fill="#6b675f">Membership fee unchanged at ₹14,000 a year. 3,000 net new members joined through a</text>
+<text x="56" y="682" font-size="22" fill="#6b675f">50%-off first-year campaign.</text>
+</svg>

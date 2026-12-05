@@ -805,6 +805,10 @@ async function handler(req, res) {
     res.writeHead(200, { 'Content-Type': STATIC[url.pathname] });
     return fs.createReadStream(path.join(__dirname, 'public', url.pathname.slice(1))).pipe(res);
   }
+  if (req.method === 'GET' && /^\/slides\/[a-z0-9-]+\.svg$/.test(url.pathname)) {
+    const file = path.join(__dirname, 'public', url.pathname.slice(1));
+    if (fs.existsSync(file)) { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return fs.createReadStream(file).pipe(res); }
+  }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
